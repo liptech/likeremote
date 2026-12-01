@@ -2671,14 +2671,14 @@ class _AboutState extends State<_About> {
                   ).marginSymmetric(vertical: 4.0)),
               InkWell(
                   onTap: () {
-                    launchUrlString('https://rustdesk.com');
+                    launchUrlString('https://github.com/liptech/likeremote');
                   },
                   child: Text(
-                    translate('Website'),
+                    'Código-fonte (AGPL-3.0)',
                     style: linkStyle,
                   ).marginSymmetric(vertical: 4.0)),
               Container(
-                decoration: const BoxDecoration(color: Color(0xFF2c8cff)),
+                decoration: const BoxDecoration(color: Color(0xFF37375C)),
                 padding:
                     const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
                 child: SelectionArea(
@@ -2689,7 +2689,9 @@ class _AboutState extends State<_About> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\n$license',
+                            'Copyright © ${DateTime.now().toString().substring(0, 4)} LIPTECH.\n'
+                            'Baseado no RustDesk, Copyright © Purslane Tech Pte. Ltd.,\n'
+                            'distribuído sob a licença GNU AGPL-3.0, sem garantias.\n$license',
                             style: const TextStyle(color: Colors.white),
                           ),
                           Text(

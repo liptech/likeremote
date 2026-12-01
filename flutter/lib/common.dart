@@ -3771,7 +3771,9 @@ Color? disabledTextColor(BuildContext context, bool enabled) {
 }
 
 Widget loadPowered(BuildContext context) {
-  if (bind.mainGetBuildinOption(key: "hide-powered-by-me") == 'Y') {
+  // Like Remote: sem selo "Powered by RustDesk" na tela inicial; o crédito ao RustDesk
+  // e a licença AGPL ficam na tela Sobre (Configurações > Sobre).
+  if (true) {
     return SizedBox.shrink();
   }
   return MouseRegion(
