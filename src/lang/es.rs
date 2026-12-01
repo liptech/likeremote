@@ -833,5 +833,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Keyboard mode", "Modo de teclado"),
         ("Enable Unicode input", "Habilitar la entrada Unicode"),
         ("unicode-input-tip", "Captura texto Unicode enviado por herramientas como KeePassXC Auto-Type. Requiere la fuente de entrada 1."),
+        // Like Remote: créditos ao RustDesk (não passam pela troca de nome)
+        ("likeremote_credit_source", "Código fuente (AGPL-3.0)"),
+        ("likeremote_credit_license", "Basado en RustDesk, Copyright © Purslane Tech Pte. Ltd.,\ndistribuido bajo la licencia GNU AGPL-3.0, sin ninguna garantía."),
     ].iter().cloned().collect();
 }

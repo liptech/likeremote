@@ -833,5 +833,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Keyboard mode", ""),
         ("Enable Unicode input", ""),
         ("unicode-input-tip", ""),
+        // Like Remote: créditos ao RustDesk (não passam pela troca de nome)
+        ("likeremote_credit_source", ""),
+        ("likeremote_credit_license", ""),
     ].iter().cloned().collect();
 }

@@ -2674,7 +2674,7 @@ class _AboutState extends State<_About> {
                     launchUrlString('https://github.com/liptech/likeremote');
                   },
                   child: Text(
-                    'Código-fonte (AGPL-3.0)',
+                    translate('likeremote_credit_source'),
                     style: linkStyle,
                   ).marginSymmetric(vertical: 4.0)),
               Container(
@@ -2690,8 +2690,7 @@ class _AboutState extends State<_About> {
                         children: [
                           Text(
                             'Copyright © ${DateTime.now().toString().substring(0, 4)} LIPTECH.\n'
-                            'Baseado no RustDesk, Copyright © Purslane Tech Pte. Ltd.,\n'
-                            'distribuído sob a licença GNU AGPL-3.0, sem garantias.\n$license',
+                            '${translate('likeremote_credit_license')}\n$license',
                             style: const TextStyle(color: Colors.white),
                           ),
                           Text(
