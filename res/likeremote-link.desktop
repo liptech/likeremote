@@ -2,10 +2,10 @@
 Name=Like Remote
 NoDisplay=true
 MimeType=x-scheme-handler/likeremote;
-TryExec=rustdesk
-Exec=rustdesk %u
-Icon=rustdesk
+TryExec=likeremote
+Exec=likeremote %u
+Icon=likeremote
 Terminal=false
 Type=Application
 StartupNotify=false
-StartupWMClass=rustdesk
+StartupWMClass=likeremote

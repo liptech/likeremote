@@ -24,6 +24,8 @@ Sem essas variáveis, o app abre apontando para `likeremote.invalid` e precisa s
 ## Pendências conhecidas
 - **Builds Linux em distribuições novas (GCC 13+):** compile com `CXXFLAGS="-include cstdint"` por causa do libwebm. O script `/opt/likeremote/dev/build-linux.sh` já faz isso.
 - **"Powered by RustDesk":** o link na tela inicial foi mantido de propósito, como crédito ao projeto original.
-- **Binários:** os executáveis ainda se chamam `rustdesk` / `rustdesk.exe`, o que também vale para `build.py`, o instalador MSI, os pacotes deb/rpm e os workflows. A renomeação fica para quando o build estiver validado.
-- **Pacote macOS:** o `PRODUCT_NAME` continua `RustDesk` (`RustDesk.app`). Só o nome exibido mudou.
+- **Binários no Linux:** já renomeados para `likeremote`. Isso inclui o executável, o pacote `likeremote`, `/usr/share/likeremote`, o serviço `likeremote.service`, os arquivos `.desktop`, os ícones e o D-Bus `br.com.liptech.likeremote`. A biblioteca interna continua `librustdesk.so`.
+- **Binários no Windows e no macOS:** ainda saem como `rustdesk.exe` e `RustDesk.app`. O código Rust já espera `likeremote.exe` (updater e portable), então isso precisa ser ajustado junto com o build de Windows.
+- **Flatpak e AppImage:** ainda usam os nomes antigos. Os pacotes rpm e Arch foram renomeados, mas não foram testados.
+- **Mantenedor do `.deb`:** está `LIPTECH <likeremote@localhost>`. Falta definir o e-mail de suporte.
 - **Links de documentação:** ainda apontam para rustdesk.com (`LINK_DOCS_*` no hbb_common).
