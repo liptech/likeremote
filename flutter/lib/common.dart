@@ -4224,6 +4224,13 @@ List<String> getPrinterNames() {
   }
 }
 
+/// Like Remote: nome exibido ao usuário. O nome técnico (appName) continua sem
+/// espaços porque é usado em títulos de janela, impressora virtual e caminhos.
+String get appDisplayName {
+  final name = appName;
+  return name == 'LikeRemote' ? 'Like Remote' : name;
+}
+
 String _appName = '';
 String get appName {
   if (_appName.isEmpty) {

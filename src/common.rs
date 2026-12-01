@@ -1236,6 +1236,19 @@ pub fn get_app_name() -> String {
     hbb_common::config::APP_NAME.read().unwrap().clone()
 }
 
+/// Like Remote: nome exibido ao usuário. Enquanto o nome técnico for o padrão
+/// ("LikeRemote"), exibe "Like Remote"; se um custom.txt de cliente definir outro
+/// app-name, exibe esse nome.
+#[inline]
+pub fn get_app_display_name() -> String {
+    let name = get_app_name();
+    if name == "LikeRemote" {
+        hbb_common::config::APP_DISPLAY_NAME.read().unwrap().clone()
+    } else {
+        name
+    }
+}
+
 #[inline]
 pub fn is_rustdesk() -> bool {
     hbb_common::config::APP_NAME.read().unwrap().eq("RustDesk")
@@ -2618,7 +2631,9 @@ pub fn read_custom_client(config: &str) {
         log::error!("Failed to decode custom client config");
         return;
     };
-    const KEY: &str = "5Qbwsde3unUcJBtrx9ZkvUmwFNoExHzpryHuPUdqlWM=";
+    // Like Remote: chave pública Ed25519 da LIPTECH que assina os custom.txt
+    // (privada fora do repositório, em /opt/likeremote/secrets).
+    const KEY: &str = "5nJBEgjiA1UJ0Q8fbeQCHF0m0NcY1VKRAjW69MlIxF4=";
     let Some(pk) = get_rs_pk(KEY) else {
         log::error!("Failed to parse public key of custom client");
         return;
