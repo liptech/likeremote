@@ -1186,6 +1186,10 @@ fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
 // Because the url is always `https://api.rustdesk.com/version/latest`.
 #[tokio::main(flavor = "current_thread")]
 pub async fn do_check_software_update() -> hbb_common::ResultType<()> {
+    // Like Remote: sem consulta a api.rustdesk.com; atualização própria virá depois.
+    if is_custom_client() {
+        return Ok(());
+    }
     let (request, url) =
         hbb_common::version_check_request(hbb_common::VER_TYPE_RUSTDESK_CLIENT.to_string());
     let proxy_conf = Config::get_socks();
@@ -1330,7 +1334,16 @@ fn get_api_server_(api: String, custom: String) -> String {
             return format!("http://{}", s);
         }
     }
-    "https://admin.rustdesk.com".to_owned()
+    // Like Remote: nunca usar admin.rustdesk.com. API padrão = LR_API_SERVER (compilação)
+    // ou http://<servidor de ID padrão>:21114.
+    if let Some(api) = option_env!("LR_API_SERVER") {
+        return api.to_owned();
+    }
+    format!(
+        "http://{}:{}",
+        config::RENDEZVOUS_SERVERS[0],
+        config::RENDEZVOUS_PORT - 2
+    )
 }
 
 #[inline]
@@ -2478,8 +2491,10 @@ pub fn create_symmetric_key_msg(their_pk_b: [u8; 32]) -> (Bytes, Bytes, secretbo
 }
 
 #[inline]
+/// Like Remote: o servidor padrão é sempre o da LIPTECH, nunca o público do RustDesk,
+/// então não há limitações nem avisos de "servidor público".
 pub fn using_public_server() -> bool {
-    crate::get_custom_rendezvous_server(get_option("custom-rendezvous-server")).is_empty()
+    false
 }
 
 pub struct ThrottledInterval {
