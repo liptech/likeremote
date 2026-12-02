@@ -92,9 +92,9 @@ BEGIN
             VALUE "CompanyName", "LIPTECH" "\0"
             VALUE "FileDescription", "Like Remote - Acesso Remoto" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "rustdesk" "\0"
+            VALUE "InternalName", "LikeRemote" "\0"
             VALUE "LegalCopyright", "Copyright © 2026 LIPTECH. Baseado no RustDesk (AGPL-3.0)." "\0"
-            VALUE "OriginalFilename", "rustdesk.exe" "\0"
+            VALUE "OriginalFilename", "LikeRemote.exe" "\0"
             VALUE "ProductName", "Like Remote" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
