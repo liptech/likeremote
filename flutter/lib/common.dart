@@ -3867,8 +3867,11 @@ Widget loadIcon(double size) {
   return Image.asset('assets/icon.png',
       width: size,
       height: size,
+      // Like Remote: átomo transparente; no tema escuro, versão branca.
       errorBuilder: (ctx, error, stackTrace) => SvgPicture.asset(
-            'assets/icon.svg',
+            MyTheme.currentThemeMode() == ThemeMode.dark
+                ? 'assets/icon_dark.svg'
+                : 'assets/icon.svg',
             width: size,
             height: size,
           ));
