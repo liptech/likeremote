@@ -25,7 +25,7 @@ Sem essas variáveis, o app abre apontando para `likeremote.invalid` e precisa s
 - **Builds Linux em distribuições novas (GCC 13+):** compile com `CXXFLAGS="-include cstdint"` por causa do libwebm. O script `/opt/likeremote/dev/build-linux.sh` já faz isso.
 - **"Powered by RustDesk":** o link na tela inicial foi mantido de propósito, como crédito ao projeto original.
 - **Binários no Linux:** já renomeados para `likeremote`. Isso inclui o executável, o pacote `likeremote`, `/usr/share/likeremote`, o serviço `likeremote.service`, os arquivos `.desktop`, os ícones e o D-Bus `br.com.liptech.likeremote`. A biblioteca interna continua `librustdesk.so`.
-- **Binários no Windows e no macOS:** ainda saem como `rustdesk.exe` e `RustDesk.app`. O código Rust já espera `likeremote.exe` (updater e portable), então isso precisa ser ajustado junto com o build de Windows.
+- **Windows:** o executável agora é `likeremote.exe` (`flutter/windows/CMakeLists.txt`, `Runner.rc`, `build.py`). Os 3 clientes (padrão, suporte, corporativo) saem do workflow `.github/workflows/likeremote-windows.yml`, como instaladores autoextraíveis; os `custom.txt` assinados vêm dos secrets `CUSTOM_TXT_SUPORTE` e `CUSTOM_TXT_CORPORATIVO`. O MSI ainda não foi adaptado ao nome Like Remote (`res/msi/preprocess.py` usa "RustDesk"). Ainda sai `RustDesk.app` no macOS.
 - **Flatpak e AppImage:** ainda usam os nomes antigos. Os pacotes rpm e Arch foram renomeados, mas não foram testados.
 - **Mantenedor do `.deb`:** está `LIPTECH <likeremote@localhost>`. Falta definir o e-mail de suporte.
 - **Links de documentação:** ainda apontam para rustdesk.com (`LINK_DOCS_*` no hbb_common).
