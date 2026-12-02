@@ -277,7 +277,7 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   Widget build(BuildContext context) {
     super.build(context);
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: _buildBlock(
         children: <Widget>[
           SizedBox(
@@ -292,7 +292,7 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
           const VerticalDivider(width: 1),
           Expanded(
             child: Container(
-              color: Theme.of(context).scaffoldBackgroundColor,
+              color: Theme.of(context).colorScheme.background,
               child: PageView(
                 controller: controller,
                 physics: NeverScrollableScrollPhysics(),
@@ -309,10 +309,12 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
     final settingsText = Text(
       translate('Settings'),
       textAlign: TextAlign.left,
-      style: const TextStyle(
-        color: _accentColor,
-        fontSize: _kTitleFontSize,
-        fontWeight: FontWeight.w400,
+      style: TextStyle(
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Colors.white
+            : MyTheme.navy,
+        fontSize: _kTitleFontSize + 2,
+        fontWeight: FontWeight.w600,
       ),
     );
     return Row(
@@ -369,25 +371,27 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
             }
             selectedTab.value = tab.key;
           },
-          child: Row(children: [
-            Container(
-              width: 4,
-              height: _kTabHeight * 0.7,
-              color: selected ? _accentColor : null,
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+            decoration: BoxDecoration(
+              color: selected ? _accentColor.withOpacity(0.14) : null,
+              borderRadius: BorderRadius.circular(10),
             ),
+            child: Row(children: [
             Icon(
               selected ? tab.selected : tab.unselected,
               color: selected ? _accentColor : null,
               size: 20,
-            ).marginOnly(left: 13, right: 10),
+            ).marginOnly(left: 12, right: 10),
             Text(
               translate(tab.label),
               style: TextStyle(
                   color: selected ? _accentColor : null,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                   fontSize: _kContentFontSize),
             ),
           ]),
+          ),
         ),
       );
     });
@@ -2727,7 +2731,15 @@ Widget _Card(
       Flexible(
         child: SizedBox(
           width: _kCardFixedWidth,
-          child: Card(
+          child: Builder(builder: (context) {
+            final dark = Theme.of(context).brightness == Brightness.dark;
+            return Card(
+            elevation: 0,
+            color: Theme.of(context).scaffoldBackgroundColor,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: Theme.of(context).dividerColor),
+            ),
             child: Column(
               children: [
                 Row(
@@ -2736,8 +2748,10 @@ Widget _Card(
                         child: Text(
                       translate(title),
                       textAlign: TextAlign.start,
-                      style: const TextStyle(
-                        fontSize: _kTitleFontSize,
+                      style: TextStyle(
+                        fontSize: _kTitleFontSize - 1,
+                        fontWeight: FontWeight.w600,
+                        color: dark ? Colors.white : MyTheme.navy,
                       ),
                     )),
                     ...?title_suffix
@@ -2747,7 +2761,8 @@ Widget _Card(
                     .map((e) => e.marginOnly(top: 4, right: _kContentHMargin)),
               ],
             ).marginOnly(bottom: 10),
-          ).marginOnly(left: _kCardLeftMargin, top: 15),
+          ).marginOnly(left: _kCardLeftMargin, top: 15);
+          }),
         ),
       ),
     ],

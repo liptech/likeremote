@@ -15,6 +15,9 @@ import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
+import 'package:flutter_hbb/models/peer_tab_model.dart';
+import 'package:flutter_hbb/common/widgets/login.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 import 'package:flutter_hbb/utils/multi_window_manager.dart';
 import 'package:flutter_hbb/utils/platform_channel.dart';
@@ -59,15 +62,146 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget build(BuildContext context) {
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
+    if (!isIncomingOnly) {
+      // Like Remote: barra lateral + cartões
+      return _buildBlock(
+          child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const LikeRail(),
+          Expanded(child: buildLikeMain(context)),
+        ],
+      ));
+    }
     return _buildBlock(
         child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         buildLeftPane(context),
-        if (!isIncomingOnly) const VerticalDivider(width: 1),
-        if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
       ],
     ));
+  }
+
+  /// Área principal do layout Like Remote.
+  Widget buildLikeMain(BuildContext context) {
+    final isOutgoingOnly = bind.isOutgoingOnly();
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(appDisplayName,
+                style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: dark ? Colors.white : MyTheme.navy)),
+            const SizedBox(width: 12),
+            if (!isOutgoingOnly) Expanded(child: OnlineStatusWidget()),
+          ],
+        ).marginOnly(top: 14, bottom: 4),
+        if (!isOutgoingOnly) buildPresetPasswordWarning(),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+    return Container(
+      color: Theme.of(context).colorScheme.background,
+      child: ConnectionPage(
+        header: header,
+        leading: isOutgoingOnly ? null : buildLikeDeviceCard(context),
+      ),
+    );
+  }
+
+  /// Cartão azul-marinho "Este computador": ID e senha de uso único.
+  Widget buildLikeDeviceCard(BuildContext context) {
+    const label = TextStyle(fontSize: 12, color: MyTheme.navyLight);
+    Widget iconBtn(IconData icon, String tip, VoidCallback onTap) => Tooltip(
+          message: translate(tip),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: Icon(icon, size: 17, color: MyTheme.cyan),
+            ),
+          ),
+        );
+    return ChangeNotifierProvider.value(
+      value: gFFI.serverModel,
+      child: Consumer<ServerModel>(builder: (context, model, _) {
+        final showOneTime = model.approveMode != 'click' &&
+            model.verificationMethod != kUsePermanentPassword;
+        return Container(
+          width: 290,
+          padding: const EdgeInsets.fromLTRB(20, 14, 12, 12),
+          decoration: BoxDecoration(
+            color: MyTheme.navy,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(translate('Your Desktop'), style: label),
+              Row(children: [
+                Flexible(
+                  child: ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: model.serverId,
+                    builder: (_, v, __) => SelectableText(
+                      v.text,
+                      maxLines: 1,
+                      style: const TextStyle(
+                          fontSize: 26,
+                          letterSpacing: 1,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white),
+                    ),
+                  ),
+                ),
+                iconBtn(Icons.copy_rounded, 'Copy', () {
+                  Clipboard.setData(ClipboardData(text: model.serverId.text));
+                  showToast(translate('Copied'));
+                }),
+              ]),
+              Text(translate('One-time Password'), style: label),
+              Row(children: [
+                Flexible(
+                  child: ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: model.serverPasswd,
+                    builder: (_, v, __) => SelectableText(
+                      v.text,
+                      maxLines: 1,
+                      style: const TextStyle(
+                          fontSize: 16,
+                          fontFamily: 'WorkSans',
+                          color: Colors.white),
+                    ),
+                  ),
+                ),
+                if (showOneTime)
+                  iconBtn(Icons.copy_rounded, 'Copy', () {
+                    Clipboard.setData(
+                        ClipboardData(text: model.serverPasswd.text));
+                    showToast(translate('Copied'));
+                  }),
+                if (showOneTime)
+                  iconBtn(Icons.refresh, 'Refresh Password',
+                      () => bind.mainUpdateTemporaryPassword()),
+                if (!bind.isDisableSettings())
+                  iconBtn(Icons.edit_outlined, 'Change Password',
+                      () => DesktopSettingPage.switch2page(SettingsTabKey.safety)),
+              ]),
+            ],
+          ),
+        );
+      }),
+    );
   }
 
   Widget _buildBlock({required Widget child}) {
@@ -1141,4 +1275,135 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
       onCancel: close,
     );
   });
+}
+
+
+/// Like Remote: barra lateral azul-marinho da janela principal.
+class LikeRail extends StatelessWidget {
+  const LikeRail({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider.value(
+      value: gFFI.peerTabModel,
+      child: Consumer<PeerTabModel>(builder: (context, model, _) {
+        final visible = model.visibleEnabledOrderedIndexs;
+        Widget item(IconData icon, String tip, bool selected, VoidCallback onTap) =>
+            _LikeRailButton(
+                icon: icon, tip: tip, selected: selected, onTap: onTap);
+        return Container(
+          width: 64,
+          color: MyTheme.navy,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Column(
+            children: [
+              SvgPicture.asset('assets/icon_dark.svg', width: 34, height: 34),
+              const SizedBox(height: 22),
+              for (final i in visible)
+                item(PeerTabModel.icons[i], PeerTabModel.tabNames[i],
+                    model.currentTab == i, () => model.setCurrentTab(i)),
+              const Spacer(),
+              item(
+                  Theme.of(context).brightness == Brightness.dark
+                      ? Icons.light_mode_outlined
+                      : Icons.dark_mode_outlined,
+                  'Theme',
+                  false,
+                  () => MyTheme.changeDarkMode(
+                      Theme.of(context).brightness == Brightness.dark
+                          ? ThemeMode.light
+                          : ThemeMode.dark)),
+              if (!bind.isDisableSettings())
+                item(Icons.settings_outlined, 'Settings', false,
+                    () => DesktopTabPage.onAddSetting()),
+              if (!bind.isDisableAccount()) const _LikeAccountButton(),
+            ],
+          ),
+        );
+      }),
+    );
+  }
+}
+
+class _LikeRailButton extends StatelessWidget {
+  final IconData icon;
+  final String tip;
+  final bool selected;
+  final VoidCallback onTap;
+  const _LikeRailButton(
+      {required this.icon,
+      required this.tip,
+      required this.selected,
+      required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final hover = false.obs;
+    return Tooltip(
+      message: translate(tip),
+      waitDuration: const Duration(milliseconds: 400),
+      preferBelow: false,
+      child: InkWell(
+        onTap: onTap,
+        onHover: (v) => hover.value = v,
+        borderRadius: BorderRadius.circular(10),
+        child: Obx(() {
+          final h = hover.value; // lido sempre: o Obx exige um observável
+          return Container(
+              width: 42,
+              height: 42,
+              margin: const EdgeInsets.symmetric(vertical: 4),
+              decoration: BoxDecoration(
+                color: selected
+                    ? MyTheme.cyan.withOpacity(0.25)
+                    : (h ? Colors.white10 : Colors.transparent),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon,
+                  size: 21,
+                  color: selected || h ? Colors.white : MyTheme.navyLight),
+            );
+        }),
+      ),
+    );
+  }
+}
+
+class _LikeAccountButton extends StatelessWidget {
+  const _LikeAccountButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final name = gFFI.userModel.displayNameOrUserName;
+      final logged = gFFI.userModel.isLogin;
+      return Tooltip(
+        message: logged ? name : translate('Login'),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => logged
+              ? DesktopTabPage.onAddSetting(initialPage: SettingsTabKey.account)
+              : loginDialog(),
+          child: Container(
+            width: 32,
+            height: 32,
+            margin: const EdgeInsets.only(top: 8),
+            decoration: BoxDecoration(
+              color: logged ? MyTheme.cyan : Colors.white10,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: logged
+                ? Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600))
+                : const Icon(Icons.person_outline,
+                    size: 18, color: MyTheme.navyLight),
+          ),
+        ),
+      );
+    });
+  }
 }

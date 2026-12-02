@@ -315,6 +315,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Are you sure you want to restart", "Você tem certeza que deseja reiniciar?"),
         ("Restarting remote device", "Reiniciando dispositivo remoto"),
         ("remote_restarting_tip", "O dispositivo remoto está reiniciando, feche esta caixa de mensagem e reconecte com a senha permanente depois de um tempo"),
+        ("Copy", "Copiar"),
         ("Copied", "Copiado"),
         ("Exit Fullscreen", "Sair da Tela Cheia"),
         ("Fullscreen", "Tela Cheia"),

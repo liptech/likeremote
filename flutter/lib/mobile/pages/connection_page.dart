@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:auto_size_text_field/auto_size_text_field.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import 'package:flutter_hbb/common/widgets/connection_page_title.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -86,6 +87,7 @@ class _ConnectionPageState extends State<ConnectionPage> {
             delegate: SliverChildListDelegate([
           if (!bind.isCustomClient() && !isIOS)
             Obx(() => _buildUpdateUI(stateGlobal.updateUrl.value)),
+          if (isAndroid && !bind.isOutgoingOnly()) _buildLikeDeviceCard(),
           _buildRemoteIDTextField(),
         ])),
         SliverFillRemaining(
@@ -115,6 +117,48 @@ class _ConnectionPageState extends State<ConnectionPage> {
       _idEditingController.selection =
           TextSelection(baseOffset: 0, extentOffset: textLength);
     }
+  }
+
+  /// Like Remote: cartão azul-marinho com o ID deste aparelho.
+  Widget _buildLikeDeviceCard() {
+    final model = gFFI.serverModel;
+    return Container(
+      margin: const EdgeInsets.only(top: 8, bottom: 4),
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+      decoration: BoxDecoration(
+        color: MyTheme.navy,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(translate('Your Device'),
+                  style:
+                      const TextStyle(fontSize: 12, color: MyTheme.navyLight)),
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: model.serverId,
+                builder: (_, v, __) => Text(
+                  v.text.isEmpty ? '...' : v.text,
+                  style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          icon: const Icon(Icons.copy_rounded, color: MyTheme.cyan),
+          onPressed: () {
+            Clipboard.setData(ClipboardData(text: model.serverId.text));
+            showToast(translate('Copied'));
+          },
+        ),
+      ]),
+    );
   }
 
   /// UI for software update.
