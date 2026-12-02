@@ -776,6 +776,7 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
           elevation: _ToolbarTheme.elevation,
           shadowColor: MyTheme.color(context).shadow,
           borderRadius: borderRadius,
+          color: MyTheme.navy,
           child: _DraggableShowHide(
             id: widget.id,
             ffi: widget.ffi,
@@ -928,8 +929,9 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
         elevation: MaterialStatePropertyAll(0),
         shape: MaterialStatePropertyAll(BeveledRectangleBorder()),
       ).copyWith(
+              // Like Remote: fundo transparente, a pílula marinho aparece inteira
               backgroundColor:
-                  Theme.of(context).menuBarTheme.style?.backgroundColor)),
+                  const MaterialStatePropertyAll(Colors.transparent))),
     );
   }
 }
@@ -3534,7 +3536,7 @@ class _DraggableShowHideState extends State<_DraggableShowHide> {
         child: Icon(
           widget.isHorizontal ? Icons.drag_indicator : Icons.drag_handle,
           size: 20,
-          color: MyTheme.color(context).drag_indicator,
+          color: MyTheme.navyLight,
         ),
         feedback: widget,
         onDragStarted: () {
@@ -3562,6 +3564,7 @@ class _DraggableShowHideState extends State<_DraggableShowHide> {
     final ButtonStyle buttonStyle = ButtonStyle(
       minimumSize: MaterialStateProperty.all(const Size(0, 0)),
       padding: MaterialStateProperty.all(EdgeInsets.zero),
+      foregroundColor: MaterialStateProperty.all(MyTheme.cyan),
     );
     final isFullscreen = stateGlobal.fullscreen;
     const double iconSize = 20;
@@ -3658,16 +3661,10 @@ class _DraggableShowHideState extends State<_DraggableShowHide> {
     return TextButtonTheme(
       data: TextButtonThemeData(style: buttonStyle),
       child: Container(
+        // Like Remote: alça no mesmo azul-marinho da barra
         decoration: BoxDecoration(
-          color: Theme.of(context)
-              .menuBarTheme
-              .style
-              ?.backgroundColor
-              ?.resolve(MaterialState.values.toSet()),
-          border: Border.all(
-            color: _ToolbarTheme.borderColor(context),
-            width: 1,
-          ),
+          color: MyTheme.navy,
+          border: Border.all(color: MyTheme.navy, width: 1),
           borderRadius: widget.borderRadius,
         ),
         child: SizedBox(
