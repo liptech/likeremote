@@ -120,7 +120,48 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   }
 
   /// Cartão azul-marinho "Este computador": ID e senha de uso único.
-  Widget buildLikeDeviceCard(BuildContext context) {
+  /// Suporte rápido (modo "somente receber"): faixa azul-marinho e instrução.
+  Widget buildLikeQuickSupportHeader(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          color: MyTheme.navy,
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Row(children: [
+            SvgPicture.asset('assets/icon_dark.svg', width: 34, height: 34),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(appDisplayName,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600)),
+                  Text(translate('likeremote_qs_title'),
+                      style: const TextStyle(
+                          color: MyTheme.cyan, fontSize: 12)),
+                ],
+              ),
+            ),
+          ]),
+        ),
+        Text(
+          translate('likeremote_qs_tip'),
+          style: TextStyle(
+              fontSize: 13,
+              height: 1.35,
+              color: dark ? Colors.white70 : MyTheme.navy),
+        ).marginOnly(left: 16, top: 14, right: 16, bottom: 12),
+      ],
+    );
+  }
+
+  Widget buildLikeDeviceCard(BuildContext context, {double width = 290}) {
     const label = TextStyle(fontSize: 12, color: MyTheme.navyLight);
     Widget iconBtn(IconData icon, String tip, VoidCallback onTap) => Tooltip(
           message: translate(tip),
@@ -139,7 +180,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         final showOneTime = model.approveMode != 'click' &&
             model.verificationMethod != kUsePermanentPassword;
         return Container(
-          width: 290,
+          width: width,
           padding: const EdgeInsets.fromLTRB(20, 14, 12, 12),
           decoration: BoxDecoration(
             color: MyTheme.navy,
@@ -214,19 +255,26 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     final isIncomingOnly = bind.isIncomingOnly();
     final isOutgoingOnly = bind.isOutgoingOnly();
     final children = <Widget>[
+      if (isIncomingOnly) buildLikeQuickSupportHeader(context),
       if (!isOutgoingOnly) buildPresetPasswordWarning(),
-      if (bind.isCustomClient())
+      if (bind.isCustomClient() && !isIncomingOnly)
         Align(
           alignment: Alignment.center,
           child: loadPowered(context),
         ),
-      Align(
-        alignment: Alignment.center,
-        child: loadLogo(),
-      ),
-      buildTip(context),
-      if (!isOutgoingOnly) buildIDBoard(context),
-      if (!isOutgoingOnly) buildPasswordBoard(context),
+      if (!isIncomingOnly)
+        Align(
+          alignment: Alignment.center,
+          child: loadLogo(),
+        ),
+      if (!isIncomingOnly) buildTip(context),
+      if (!isOutgoingOnly && !isIncomingOnly) buildIDBoard(context),
+      if (!isOutgoingOnly && !isIncomingOnly) buildPasswordBoard(context),
+      if (isIncomingOnly)
+        SizedBox(
+          height: 150,
+          child: buildLikeDeviceCard(context, width: double.infinity),
+        ).marginSymmetric(horizontal: 14),
       FutureBuilder<Widget>(
         future: Future.value(
             Obx(() => buildHelpCards(stateGlobal.updateUrl.value))),

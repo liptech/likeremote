@@ -96,8 +96,9 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
             backgroundColor: Theme.of(context).colorScheme.background,
             body: DesktopTab(
               controller: tabController,
-              // Like Remote: a barra lateral já mostra o átomo
-              showLogo: bind.isIncomingOnly(),
+              // Like Remote: a barra lateral (ou a faixa do suporte rápido)
+              // já mostra o átomo
+              showLogo: false,
               tail: Offstage(
                 offstage: bind.isIncomingOnly() || bind.isDisableSettings(),
                 child: ActionIcon(
