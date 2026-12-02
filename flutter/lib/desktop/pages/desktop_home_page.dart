@@ -16,6 +16,7 @@ import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/peer_tab_model.dart';
+import 'package:flutter_hbb/common/widgets/peer_tab_page.dart';
 import 'package:flutter_hbb/common/widgets/login.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -1301,7 +1302,10 @@ class LikeRail extends StatelessWidget {
               const SizedBox(height: 22),
               for (final i in visible)
                 item(PeerTabModel.icons[i], PeerTabModel.tabNames[i],
-                    model.currentTab == i, () => model.setCurrentTab(i)),
+                    model.currentTab == i, () {
+                  final f = PeerTabPage.selectTab;
+                  f != null ? f(i) : model.setCurrentTab(i);
+                }),
               const Spacer(),
               item(
                   Theme.of(context).brightness == Brightness.dark

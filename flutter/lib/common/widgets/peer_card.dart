@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
 import 'package:flutter_hbb/consts.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_hbb/models/peer_tab_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 import 'package:get/get.dart';
@@ -295,96 +296,71 @@ class _PeerCardState extends State<_PeerCard>
       // to-do: memory leak here, more investigation needed.
       // Continious rebuilds of `Obx()` will cause memory leak here.
       // The simple demo does not have this issue.
-      child: Obx(
-        () => Container(
+      child: Obx(() {
+        // Like Remote: cartão claro com ícone do sistema em ciano
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        final title = peer.alias.isEmpty ? formatID(peer.id) : peer.alias;
+        final sub = peer.alias.isEmpty ? name : formatID(peer.id);
+        return Container(
           foregroundDecoration: deco.value,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(_cardRadius - _borderWidth),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: BorderRadius.circular(_cardRadius),
+            border: Border.all(color: Theme.of(context).dividerColor),
+          ),
+          padding: const EdgeInsets.fromLTRB(14, 12, 4, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: MyTheme.cyan.withOpacity(dark ? 0.18 : 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  alignment: Alignment.center,
+                  child: likePlatformIcon(peer.platform, 22),
+                ),
+                const Spacer(),
+                checkBoxOrActionMoreLandscape(peer, isTile: false),
+              ]),
+              Tooltip(
+                message: name,
+                waitDuration: const Duration(seconds: 1),
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: dark ? Colors.white : MyTheme.navy),
+                ),
+              ),
+              Row(children: [
+                getOnline(6, peer.online),
                 Expanded(
-                  child: Container(
-                    color: str2color('${peer.id}${peer.platform}', 0x7f),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(6),
-                                child:
-                                    getPlatformImage(peer.platform, size: 60),
-                              ),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Tooltip(
-                                      message: name,
-                                      waitDuration: const Duration(seconds: 1),
-                                      child: Text(
-                                        name,
-                                        style: const TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 12),
-                                        textAlign: TextAlign.center,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (_showNote(peer))
-                                Row(
-                                  children: [
-                                    Expanded(
-                                        child: Tooltip(
-                                      message: peer.note,
-                                      waitDuration: const Duration(seconds: 1),
-                                      child: Text(
-                                        peer.note,
-                                        style: const TextStyle(
-                                            color: Colors.white38,
-                                            fontSize: 10),
-                                        textAlign: TextAlign.center,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ))
-                                  ],
-                                ),
-                            ],
-                          ).paddingOnly(top: 4.0, left: 4.0, right: 4.0),
-                        ),
-                      ],
-                    ),
+                  child: Text(
+                    _showNote(peer) ? '$sub · ${peer.note}' : sub,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.color
+                            ?.withOpacity(0.6)),
                   ),
                 ),
-                Container(
-                  color: Theme.of(context).colorScheme.background,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                          child: Row(children: [
-                        getOnline(8, peer.online),
-                        Expanded(
-                            child: Text(
-                          peer.alias.isEmpty ? formatID(peer.id) : peer.alias,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleSmall,
-                        )),
-                      ]).paddingSymmetric(vertical: 8)),
-                      checkBoxOrActionMoreLandscape(peer, isTile: false),
-                    ],
-                  ).paddingSymmetric(horizontal: 12.0),
-                )
-              ],
-            ),
+              ]),
+            ],
           ),
-        ),
-      ),
+        );
+      }),
     );
 
     final colors = _frontN(peer.tags, 25)
@@ -398,14 +374,14 @@ class _PeerCardState extends State<_PeerCard>
         child,
         if (_shouldBuildPasswordIcon(peer))
           Positioned(
-            top: 4,
-            left: 12,
-            child: Icon(Icons.key, size: 12, color: Colors.white),
+            top: 40,
+            left: 40,
+            child: Icon(Icons.key, size: 12, color: MyTheme.accent),
           ),
         if (colors.isNotEmpty)
           Positioned(
-            top: 4,
-            right: 12,
+            top: 12,
+            right: 40,
             child: CustomPaint(
               painter: TagPainter(radius: 4, colors: colors),
             ),
@@ -1606,4 +1582,23 @@ void connectInPeerTab(BuildContext context, Peer peer, PeerTabIndex tab,
       isViewCamera: isViewCamera,
       isTcpTunneling: isTcpTunneling,
       isRDP: isRDP);
+}
+
+
+/// Like Remote: ícone do sistema do dispositivo, tingido de ciano.
+Widget likePlatformIcon(String platform, double size) {
+  if (platform.isEmpty) return SizedBox(width: size, height: size);
+  String p;
+  if (platform == kPeerPlatformMacOS) {
+    p = 'mac';
+  } else if (platform != kPeerPlatformLinux &&
+      platform != kPeerPlatformAndroid) {
+    p = 'win';
+  } else {
+    p = platform.toLowerCase();
+  }
+  return SvgPicture.asset('assets/$p.svg',
+      width: size,
+      height: size,
+      colorFilter: const ColorFilter.mode(MyTheme.cyan, BlendMode.srcIn));
 }

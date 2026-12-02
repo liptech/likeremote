@@ -28,6 +28,8 @@ import '../../models/platform_model.dart';
 
 class PeerTabPage extends StatefulWidget {
   const PeerTabPage({Key? key}) : super(key: key);
+  /// Like Remote: usado pela barra lateral para trocar de aba.
+  static Future<void> Function(int)? selectTab;
   @override
   State<PeerTabPage> createState() => _PeerTabPageState();
 }
@@ -89,6 +91,15 @@ class _PeerTabPageState extends State<PeerTabPage>
         bind.mainGetLocalOption(key: kOptionHideAbTagsPanel) == 'Y';
   }
 
+  @override
+  void initState() {
+    super.initState();
+    PeerTabPage.selectTab = (t) async {
+      await handleTabSelection(t);
+      await bind.setLocalFlutterOption(k: kOptionPeerTabIndex, v: t.toString());
+    };
+  }
+
   Future<void> handleTabSelection(int tabIndex) async {
     if (tabIndex < entries.length) {
       if (tabIndex != gFFI.peerTabModel.currentTab) {
@@ -121,7 +132,9 @@ class _PeerTabPageState extends State<PeerTabPage>
                   children: [
                     Expanded(
                         child: visibleContextMenuListener(
-                            _createSwitchBar(context))),
+                            (isDesktop && stateGlobal.isPortrait.isFalse)
+                                ? _createLikeTitle(context)
+                                : _createSwitchBar(context))),
                     if (stateGlobal.isPortrait.isTrue)
                       ..._portraitRightActions(context)
                     else
@@ -133,6 +146,19 @@ class _PeerTabPageState extends State<PeerTabPage>
         _createPeersView(),
       ],
     );
+  }
+
+  /// Like Remote: no desktop as abas ficam na barra lateral; aqui só o título.
+  Widget _createLikeTitle(BuildContext context) {
+    final model = Provider.of<PeerTabModel>(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Row(children: [
+      Text(model.tabTooltip(model.currentTab),
+          style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: dark ? Colors.white : MyTheme.navy)),
+    ]);
   }
 
   Widget _createSwitchBar(BuildContext context) {
