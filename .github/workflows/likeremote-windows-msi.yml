@@ -15,6 +15,8 @@ on:
       - ".github/workflows/likeremote-windows-msi.yml"
       - "res/msi/**"
       - "flutter/windows/**"
+      - "src/**"
+      - "libs/portable/**"
 
 env:
   RUST_VERSION: "1.75"
@@ -148,13 +150,25 @@ jobs:
       # Uma variante por vez: preprocess.py reescreve res/msi no lugar, então a árvore é
       # restaurada entre elas. Todas usam o mesmo nome de app, logo o mesmo UpgradeCode:
       # instalar uma substitui a outra.
-      - name: Build MSIs (completo, suporte, corporativo)
+      - name: Build MSIs e EXEs (completo, suporte, corporativo)
         shell: pwsh
         env:
           CUSTOM_TXT_SUPPORT_B64: ${{ secrets.CUSTOM_TXT_SUPPORT_B64 }}
           CUSTOM_TXT_CORPORATE_B64: ${{ secrets.CUSTOM_TXT_CORPORATE_B64 }}
         run: |
           New-Item -ItemType Directory -Force -Path SignOutput | Out-Null
+          # Preparo do empacotador de EXE (mesmo do CI upstream)
+          $runnerRes = Get-ChildItem -Path . -Recurse -Filter Runner.res -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($runnerRes) { Copy-Item $runnerRes.FullName ./libs/portable/Runner.res }
+          (Get-Content res/manifest.xml) | Where-Object { $_ -notmatch 'dpiAware' } | Set-Content res/manifest.xml
+          pip3 install -r libs/portable/requirements.txt
+          # completo e corporativo: o nome terminado em "install.exe" faz o EXE instalar ao dar duplo clique.
+          # suporte: EXE único, roda direto sem instalar.
+          $exeNames = @{
+            'completo'    = "LikeRemote-Completo-$env:VERSION-install.exe"
+            'suporte'     = "LikeRemote-Suporte-$env:VERSION.exe"
+            'corporativo' = "LikeRemote-Corporativo-$env:VERSION-install.exe"
+          }
           $variants = @(
             @{ name = 'completo';    custom = $null;                              conn = '' },
             @{ name = 'suporte';     custom = $env:CUSTOM_TXT_SUPPORT_B64;        conn = 'incoming' },
@@ -185,6 +199,13 @@ jobs:
             $msi = Get-ChildItem ./Package/bin/*/Release/en-us/Package.msi | Select-Object -First 1
             Pop-Location
             Move-Item $msi.FullName "SignOutput/likeremote-$($v.name)-$env:VERSION-x64.msi"
+
+            Write-Host "=== EXE $($v.name) ==="
+            Push-Location libs/portable
+            python3 ./generate.py -f "../../$dist" -o . -e "../../$dist/LikeRemote.exe"
+            if ($LASTEXITCODE -ne 0) { throw "generate.py falhou ($($v.name))" }
+            Pop-Location
+            Move-Item -Force ./target/release/rustdesk-portable-packer.exe "SignOutput/$($exeNames[$v.name])"
             Remove-Item -Recurse -Force $dist
           }
           git checkout -- res/msi
@@ -195,6 +216,13 @@ jobs:
         with:
           name: likeremote-msi-x64
           path: SignOutput/*.msi
+          if-no-files-found: error
+
+      - name: Upload EXEs (sem assinatura de código)
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: likeremote-exe-x64
+          path: SignOutput/*.exe
           if-no-files-found: error
 
       # Fumaça: o MSI completo instala em silêncio, registra o serviço e desinstala.

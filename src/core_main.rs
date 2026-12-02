@@ -120,6 +120,14 @@ pub fn core_main() -> Option<CoreMainAction> {
             hbb_common::allow_err!(crate::platform::check_autostart_config());
             hbb_common::allow_err!(crate::run_me(vec!["--tray"]));
         }
+        // Like Remote: modo corporativo no Windows já instalado não abre janela; só a bandeja
+        // (ícone com status online e ID ao passar o mouse).
+        #[cfg(target_os = "windows")]
+        if should_check_start_tray
+            && crate::ui_interface::get_hard_option("likeremote-mode".to_owned()) == "corporate"
+        {
+            return None;
+        }
     }
     #[cfg(not(debug_assertions))]
     #[cfg(not(any(target_os = "android", target_os = "ios")))]

@@ -9,6 +9,16 @@ use std::sync::{Arc, Mutex};
 #[cfg(windows)]
 use std::time::Duration;
 
+/// Like Remote: modo corporativo (custom.txt com "likeremote-mode": "corporate").
+fn is_corporate() -> bool {
+    crate::ui_interface::get_hard_option("likeremote-mode".to_owned()) == "corporate"
+}
+
+/// No modo corporativo o menu da bandeja fica vazio.
+fn corporate_menu_empty(hide_stop_service: bool) -> bool {
+    is_corporate() && hide_stop_service
+}
+
 pub fn start_tray() {
     if crate::ui_interface::get_builtin_option(keys::OPTION_HIDE_TRAY) == "Y" {
         #[cfg(not(target_os = "macos"))]
@@ -75,12 +85,32 @@ fn make_tray() -> hbb_common::ResultType<()> {
         None
     };
     let open_i = MenuItem::new(translate("Open".to_owned()), true, None);
-    if let Some(quit_i) = &quit_i {
+    if corporate_menu_empty(hide_stop_service) {
+        // nada a mostrar: sem "Abrir" e sem "Parar serviço"
+    } else if let Some(quit_i) = &quit_i {
         tray_menu.append_items(&[&open_i, quit_i]).ok();
     } else {
         tray_menu.append_items(&[&open_i]).ok();
     }
-    let tooltip = |count: usize| {
+    // Like Remote: no modo corporativo o funcionário só vê o ícone na bandeja; ao passar o
+    // mouse ele mostra se o computador está online e o ID.
+    let corporate = is_corporate();
+    let status: Arc<Mutex<(bool, String)>> = Default::default();
+    let tooltip = {
+        let status = status.clone();
+        move |count: usize| {
+        if corporate {
+            let (online, id) = status.lock().unwrap().clone();
+            let state = if online { "Online" } else { "Offline" };
+            let mut t = format!("{} - {}", crate::get_app_name(), state);
+            if !id.is_empty() {
+                t.push_str(&format!("\nID: {}", id));
+            }
+            if count > 0 {
+                t.push_str(&format!("\n{} sessão(ões) ativa(s)", count));
+            }
+            return t;
+        }
         if count == 0 {
             format!(
                 "{} {}",
@@ -95,8 +125,11 @@ fn make_tray() -> hbb_common::ResultType<()> {
                 translate("{".to_string() + &format!("{count}") + "} sessions"),
             )
         }
+        }
     };
     let mut _tray_icon: Arc<Mutex<Option<TrayIcon>>> = Default::default();
+    #[cfg(windows)]
+    let mut last_count: usize = 0;
 
     let menu_channel = MenuEvent::receiver();
     let tray_channel = TrayEvent::receiver();
@@ -104,6 +137,9 @@ fn make_tray() -> hbb_common::ResultType<()> {
     let (ipc_sender, ipc_receiver) = std::sync::mpsc::channel::<Data>();
 
     let open_func = move || {
+        if is_corporate() {
+            return;
+        }
         if cfg!(not(feature = "flutter")) {
             crate::run_me::<&str>(vec![]).ok();
             return;
@@ -250,11 +286,28 @@ fn make_tray() -> hbb_common::ResultType<()> {
         if let Ok(data) = ipc_receiver.try_recv() {
             match data {
                 Data::ControlledSessionCount(count) => {
+                    last_count = count;
                     _tray_icon
                         .lock()
                         .unwrap()
                         .as_mut()
                         .map(|t| t.set_tooltip(Some(tooltip(count))));
+                }
+                Data::OnlineStatus(Some((x, _))) => {
+                    status.lock().unwrap().0 = x > 0;
+                    _tray_icon
+                        .lock()
+                        .unwrap()
+                        .as_mut()
+                        .map(|t| t.set_tooltip(Some(tooltip(last_count))));
+                }
+                Data::Config((name, Some(v))) if name == "id" => {
+                    status.lock().unwrap().1 = v;
+                    _tray_icon
+                        .lock()
+                        .unwrap()
+                        .as_mut()
+                        .map(|t| t.set_tooltip(Some(tooltip(last_count))));
                 }
                 _ => {}
             }
@@ -266,6 +319,9 @@ fn make_tray() -> hbb_common::ResultType<()> {
 #[tokio::main(flavor = "current_thread")]
 async fn start_query_session_count(sender: std::sync::mpsc::Sender<Data>) {
     let mut last_count = 0;
+    let mut last_online: Option<bool> = None;
+    let mut last_id = String::new();
+    let corporate = is_corporate();
     loop {
         if let Ok(mut c) = crate::ipc::connect(1000, "").await {
             let mut timer = crate::rustdesk_interval(tokio::time::interval(Duration::from_secs(1)));
@@ -284,12 +340,29 @@ async fn start_query_session_count(sender: std::sync::mpsc::Sender<Data>) {
                                     sender.send(Data::ControlledSessionCount(count)).ok();
                                 }
                             }
+                            Ok(Some(Data::OnlineStatus(Some((x, confirmed))))) => {
+                                let online = x > 0;
+                                if last_online != Some(online) {
+                                    last_online = Some(online);
+                                    sender.send(Data::OnlineStatus(Some((x, confirmed)))).ok();
+                                }
+                            }
+                            Ok(Some(Data::Config((name, Some(v))))) if name == "id" => {
+                                if last_id != v {
+                                    last_id = v.clone();
+                                    sender.send(Data::Config((name, Some(v)))).ok();
+                                }
+                            }
                             _ => {}
                         }
                     }
 
                     _ = timer.tick() => {
                         c.send(&Data::ControlledSessionCount(0)).await.ok();
+                        if corporate {
+                            c.send(&Data::OnlineStatus(None)).await.ok();
+                            c.send(&Data::Config(("id".to_owned(), None))).await.ok();
+                        }
                     }
                 }
             }
