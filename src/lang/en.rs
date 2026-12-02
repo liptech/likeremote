@@ -6,7 +6,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("not_ready_status", "Not ready. Please check your connection"),
         ("ID/Relay Server", "ID/Relay server"),
         ("id_change_tip", "Only a-z, A-Z, 0-9, - (dash) and _ (underscore) characters allowed. The first letter must be a-z, A-Z. Length between 6 and 16."),
-        ("Slogan_tip", "Made with heart in this chaotic world!"),
+        ("Slogan_tip", "Exploring technologies, challenging limits and building the future."),
         ("Build Date", "Build date"),
         ("Audio Input", "Audio input"),
         ("Hardware Codec", "Hardware codec"),
@@ -302,5 +302,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("likeremote_qs_title", "Remote support"),
         ("likeremote_qs_tip", "Give this ID and password to the technician who is helping you."),
         ("likeremote_corp_title", "Corporate support"),
+        ("likeremote_slogan", "Exploring technologies, challenging limits and building the future."),
+        ("Details", "Details"),
     ].iter().cloned().collect();
 }

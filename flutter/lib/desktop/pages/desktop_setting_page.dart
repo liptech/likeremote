@@ -20,6 +20,7 @@ import 'package:flutter_hbb/models/printer_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/shortcut_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -28,10 +29,10 @@ import 'package:url_launcher/url_launcher_string.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/login.dart';
 
-const double _kTabWidth = 200;
+const double _kTabWidth = 220;
 const double _kTabHeight = 42;
-const double _kCardFixedWidth = 540;
-const double _kCardLeftMargin = 15;
+const double _kCardFixedWidth = 680;
+const double _kCardLeftMargin = 28;
 const double _kContentHMargin = 15;
 const double _kContentHSubMargin = _kContentHMargin + 33;
 const double _kCheckBoxLeftMargin = 10;
@@ -280,23 +281,31 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: _buildBlock(
         children: <Widget>[
-          SizedBox(
+          Container(
             width: _kTabWidth,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF14152A)
+                : MyTheme.navy,
             child: Column(
               children: [
                 _header(context),
                 Flexible(child: _listView(tabs: _settingTabs())),
+                _sidebarFooter(),
               ],
             ),
           ),
-          const VerticalDivider(width: 1),
           Expanded(
             child: Container(
               color: Theme.of(context).colorScheme.background,
               child: PageView(
                 controller: controller,
                 physics: NeverScrollableScrollPhysics(),
-                children: _children(),
+                children: _children()
+                    .asMap()
+                    .entries
+                    .map((e) => _pageWithTitle(
+                        context, _settingTabs()[e.key], e.value))
+                    .toList(),
               ),
             ),
           )
@@ -309,10 +318,8 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
     final settingsText = Text(
       translate('Settings'),
       textAlign: TextAlign.left,
-      style: TextStyle(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.white
-            : MyTheme.navy,
+      style: const TextStyle(
+        color: Colors.white,
         fontSize: _kTitleFontSize + 2,
         fontWeight: FontWeight.w600,
       ),
@@ -326,22 +333,50 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
                 Navigator.pop(context);
               }
             },
-            icon: Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
           ).marginOnly(left: 5),
-        if (isWeb)
-          SizedBox(
-            height: 62,
-            child: Align(
-              alignment: Alignment.center,
-              child: settingsText,
-            ),
-          ).marginOnly(left: 20),
         if (!isWeb)
-          SizedBox(
-            height: 62,
-            child: settingsText,
-          ).marginOnly(left: 20, top: 10),
+          SvgPicture.asset('assets/icon_dark.svg', width: 26, height: 26)
+              .marginOnly(left: 20, right: 10),
+        SizedBox(
+          height: 72,
+          child: Align(alignment: Alignment.centerLeft, child: settingsText),
+        ),
         const Spacer(),
+      ],
+    ).marginOnly(bottom: 6);
+  }
+
+  Widget _sidebarFooter() {
+    return Row(children: [
+      Expanded(
+        child: Text(
+          appDisplayName,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: MyTheme.navyLight, fontSize: 12),
+        ),
+      ),
+    ]).marginOnly(left: 22, right: 12, bottom: 16, top: 8);
+  }
+
+  Widget _pageWithTitle(BuildContext context, _TabInfo tab, Widget page) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          Icon(tab.selected, color: MyTheme.cyan, size: 26)
+              .marginOnly(right: 12),
+          Text(
+            translate(tab.label),
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: dark ? Colors.white : MyTheme.navy,
+            ),
+          ),
+        ]).marginOnly(left: _kCardLeftMargin + 4, top: 26, bottom: 4),
+        Expanded(child: page),
       ],
     );
   }
@@ -361,6 +396,7 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
         width: _kTabWidth,
         height: _kTabHeight,
         child: InkWell(
+          borderRadius: BorderRadius.circular(10),
           onTap: () {
             if (selectedTab.value != tab.key) {
               int index = DesktopSettingPage.tabKeys.indexOf(tab.key);
@@ -374,19 +410,27 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
             decoration: BoxDecoration(
-              color: selected ? _accentColor.withOpacity(0.14) : null,
+              color: selected ? Colors.white.withOpacity(0.12) : null,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Row(children: [
+            Container(
+              width: 3,
+              height: 20,
+              decoration: BoxDecoration(
+                color: selected ? MyTheme.cyan : Colors.transparent,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
             Icon(
               selected ? tab.selected : tab.unselected,
-              color: selected ? _accentColor : null,
+              color: selected ? MyTheme.cyan : MyTheme.navyLight,
               size: 20,
-            ).marginOnly(left: 12, right: 10),
+            ).marginOnly(left: 10, right: 12),
             Text(
               translate(tab.label),
               style: TextStyle(
-                  color: selected ? _accentColor : null,
+                  color: selected ? Colors.white : MyTheme.navyLight,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                   fontSize: _kContentFontSize),
             ),
@@ -2641,77 +2685,99 @@ class _AboutState extends State<_About> {
       final buildDate = data['buildDate'].toString();
       final fingerprint = data['fingerprint'].toString();
       final myId = data['myId'].toString();
-      const linkStyle = TextStyle(decoration: TextDecoration.underline);
       final scrollController = ScrollController();
-      return SingleChildScrollView(
-        controller: scrollController,
-        child: _Card(title: translate('About RustDesk'), children: [
-          Column(
+      Widget info(String k, String v) => Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(
-                height: 8.0,
+              SizedBox(
+                width: 150,
+                child: Text(translate(k),
+                    style: TextStyle(
+                        color: Theme.of(context).hintColor, fontSize: 13)),
               ),
-              SelectionArea(
-                  child: Text('${translate('Version')}: $version')
-                      .marginSymmetric(vertical: 4.0)),
-              SelectionArea(
-                  child: Text('${translate('Build Date')}: $buildDate')
-                      .marginSymmetric(vertical: 4.0)),
-              if (!isWeb)
-                SelectionArea(
-                    child: Text('${translate('Fingerprint')}: $fingerprint')
-                        .marginSymmetric(vertical: 4.0)),
-              SelectionArea(
-                  child: Text('${translate('ID')}: $myId')
-                      .marginSymmetric(vertical: 4.0)),
-              InkWell(
-                  onTap: () {
-                    launchUrlString('https://rustdesk.com/privacy.html');
-                  },
-                  child: Text(
-                    translate('Privacy Statement'),
-                    style: linkStyle,
-                  ).marginSymmetric(vertical: 4.0)),
-              InkWell(
-                  onTap: () {
-                    launchUrlString('https://github.com/liptech/likeremote');
-                  },
-                  child: Text(
-                    translate('likeremote_credit_source'),
-                    style: linkStyle,
-                  ).marginSymmetric(vertical: 4.0)),
-              Container(
-                decoration: const BoxDecoration(color: Color(0xFF37375C)),
-                padding:
-                    const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
-                child: SelectionArea(
-                    child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Copyright © ${DateTime.now().toString().substring(0, 4)} LIPTECH.\n'
-                            '${translate('likeremote_credit_license')}\n$license',
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                          Text(
-                            translate('Slogan_tip'),
-                            style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white),
-                          )
-                        ],
-                      ),
-                    ),
-                  ],
-                )),
-              ).marginSymmetric(vertical: 4.0)
+              Expanded(child: SelectableText(v, style: const TextStyle(fontSize: 13))),
             ],
-          ).marginOnly(left: _kContentHMargin)
+          ).marginSymmetric(vertical: 5);
+      Widget link(String label, String url) => InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => launchUrlString(url),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(translate(label),
+                  style: const TextStyle(
+                      color: MyTheme.accent, fontWeight: FontWeight.w500)),
+              const Icon(Icons.open_in_new, size: 14, color: MyTheme.accent)
+                  .marginOnly(left: 4),
+            ]).marginSymmetric(vertical: 6, horizontal: 2),
+          );
+      final hero = Container(
+        width: _kCardFixedWidth - _kCardLeftMargin - 8,
+        padding: const EdgeInsets.fromLTRB(28, 26, 28, 26),
+        decoration: BoxDecoration(
+          color: MyTheme.navy,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(children: [
+          SvgPicture.asset('assets/icon_dark.svg', width: 64, height: 64)
+              .marginOnly(right: 22),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(appDisplayName,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700)),
+                Text('LIPTECH · ${translate('Version')} $version',
+                    style: const TextStyle(
+                        color: MyTheme.navyLight, fontSize: 13)),
+                const SizedBox(height: 14),
+                Text(
+                  translate('likeremote_slogan'),
+                  style: const TextStyle(
+                      color: MyTheme.cyan,
+                      fontSize: 15,
+                      fontStyle: FontStyle.italic,
+                      fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
         ]),
+      ).marginOnly(left: _kCardLeftMargin + 4, top: 16);
+      return SingleChildScrollView(
+        controller: scrollController,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [Flexible(child: hero)]),
+            _Card(title: 'Details', children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  info('Version', version),
+                  info('Build Date', buildDate),
+                  if (!isWeb) info('Fingerprint', fingerprint),
+                  info('ID', myId),
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 18, children: [
+                    link('Privacy Statement', 'https://rustdesk.com/privacy.html'),
+                    link('likeremote_credit_source',
+                        'https://github.com/liptech/likeremote'),
+                  ]),
+                ],
+              ).marginOnly(left: _kContentHMargin + 2),
+            ]),
+            SelectionArea(
+              child: Text(
+                'Copyright © ${DateTime.now().toString().substring(0, 4)} LIPTECH. '
+                '${translate('likeremote_credit_license')}\n$license',
+                style: TextStyle(
+                    color: Theme.of(context).hintColor, fontSize: 12),
+              ),
+            ).marginOnly(left: _kCardLeftMargin + 4, top: 14, bottom: 24),
+          ],
+        ),
       );
     });
   }
@@ -2720,6 +2786,34 @@ class _AboutState extends State<_About> {
 //#endregion
 
 //#region components
+
+const Map<String, IconData> _kCardIcons = {
+  'Language': Icons.translate,
+  'Theme': Icons.palette_outlined,
+  'Service': Icons.miscellaneous_services_outlined,
+  'Other': Icons.tune,
+  'Hardware Codec': Icons.memory,
+  'Audio Input Device': Icons.mic_none,
+  'Recording': Icons.fiber_manual_record_outlined,
+  'Wayland': Icons.desktop_windows_outlined,
+  'Keyboard shortcuts': Icons.keyboard_outlined,
+  '2FA': Icons.verified_user_outlined,
+  'ID': Icons.badge_outlined,
+  'Permissions': Icons.admin_panel_settings_outlined,
+  'Password': Icons.key_outlined,
+  'Security': Icons.shield_outlined,
+  'Account': Icons.person_outline,
+  'Default View Style': Icons.aspect_ratio,
+  'Default Scroll Style': Icons.swap_vert,
+  'Default Image Quality': Icons.high_quality_outlined,
+  'Default trackpad speed': Icons.touch_app_outlined,
+  'Keyboard mode': Icons.keyboard_alt_outlined,
+  'Default Codec': Icons.movie_outlined,
+  'Other Default Options': Icons.tune,
+  'Outgoing Print Jobs': Icons.print_outlined,
+  'Incoming Print Jobs': Icons.local_printshop_outlined,
+  'Details': Icons.info_outline,
+};
 
 // ignore: non_constant_identifier_names
 Widget _Card(
@@ -2737,13 +2831,26 @@ Widget _Card(
             elevation: 0,
             color: Theme.of(context).scaffoldBackgroundColor,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: Theme.of(context).dividerColor),
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(
+                  color: dark
+                      ? const Color(0xFF34355A)
+                      : const Color(0xFFE3E5EE)),
             ),
             child: Column(
               children: [
                 Row(
                   children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: MyTheme.cyan.withOpacity(dark ? 0.18 : 0.12),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Icon(_kCardIcons[title] ?? Icons.tune,
+                          size: 18, color: MyTheme.cyan),
+                    ).marginOnly(right: 12),
                     Expanded(
                         child: Text(
                       translate(title),
@@ -2756,12 +2863,22 @@ Widget _Card(
                     )),
                     ...?title_suffix
                   ],
-                ).marginOnly(left: _kContentHMargin, top: 10, bottom: 10),
+                ).marginOnly(
+                    left: _kContentHMargin + 2,
+                    right: _kContentHMargin,
+                    top: 14,
+                    bottom: 12),
+                Divider(
+                  height: 1,
+                  color: dark
+                      ? const Color(0xFF34355A)
+                      : const Color(0xFFEDEEF4),
+                ).marginOnly(bottom: 6),
                 ...children
                     .map((e) => e.marginOnly(top: 4, right: _kContentHMargin)),
               ],
-            ).marginOnly(bottom: 10),
-          ).marginOnly(left: _kCardLeftMargin, top: 15);
+            ).marginOnly(bottom: 12),
+          ).marginOnly(left: _kCardLeftMargin, top: 16);
           }),
         ),
       ),
@@ -2819,13 +2936,9 @@ Widget _OptionCheckBox(
     child: Obx(
       () => Row(
         children: [
-          Checkbox(
-                  value: ref.value,
-                  onChanged: enabled && !isOptFixed ? onChanged : null)
-              .marginOnly(right: 5),
           Offstage(
             offstage: !ref.value || checkedIcon == null,
-            child: checkedIcon?.marginOnly(right: 5),
+            child: checkedIcon?.marginOnly(right: 8),
           ),
           // Without `trailing`, keep the original Expanded(Text) layout.
           if (trailing == null)
@@ -2844,9 +2957,17 @@ Widget _OptionCheckBox(
             trailing,
             const Spacer(),
           ],
+          Transform.scale(
+            scale: 0.78,
+            child: Switch(
+                value: ref.value,
+                activeColor: Colors.white,
+                activeTrackColor: MyTheme.accent,
+                onChanged: enabled && !isOptFixed ? onChanged : null),
+          ),
         ],
-      ),
-    ).marginOnly(left: _kCheckBoxLeftMargin),
+      ).marginSymmetric(vertical: 1),
+    ).marginOnly(left: _kContentHMargin + 4),
     onTap: enabled && !isOptFixed
         ? () {
             onChanged(!ref.value);

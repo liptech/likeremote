@@ -44,7 +44,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("id_change_tip", "Solo puedes usar caracteres a-z, A-Z, 0-9, - (dash) e _ (guion bajo). El primer carácter debe ser a-z o A-Z. La longitud debe estar entre 6 y 16 caracteres."),
         ("Website", "Sitio web"),
         ("About", "Acerca de"),
-        ("Slogan_tip", "¡Hecho con corazón en este mundo caótico!"),
+        ("Slogan_tip", "Explorando tecnologías, desafiando límites y construyendo el futuro."),
         ("Privacy Statement", "Declaración de privacidad"),
         ("Mute", "Silenciar"),
         ("Build Date", "Fecha de compilación"),
@@ -840,5 +840,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("likeremote_qs_title", "Soporte remoto"),
         ("likeremote_qs_tip", "Indica este ID y la contraseña al técnico que te está atendiendo."),
         ("likeremote_corp_title", "Soporte corporativo"),
+        ("likeremote_slogan", "Explorando tecnologías, desafiando límites y construyendo el futuro."),
+        ("Details", "Detalles"),
     ].iter().cloned().collect();
 }
