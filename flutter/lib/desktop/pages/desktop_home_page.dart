@@ -142,7 +142,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                           color: Colors.white,
                           fontSize: 16,
                           fontWeight: FontWeight.w600)),
-                  Text(translate('likeremote_qs_title'),
+                  Text(
+                      translate(isLikeCorporate
+                          ? 'likeremote_corp_title'
+                          : 'likeremote_qs_title'),
                       style: const TextStyle(
                           color: MyTheme.cyan, fontSize: 12)),
                 ],
@@ -150,6 +153,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             ),
           ]),
         ),
+        if (isLikeCorporate) const SizedBox(height: 14),
+        if (!isLikeCorporate)
         Text(
           translate('likeremote_qs_tip'),
           style: TextStyle(
@@ -161,7 +166,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     );
   }
 
-  Widget buildLikeDeviceCard(BuildContext context, {double width = 290}) {
+  Widget buildLikeDeviceCard(BuildContext context,
+      {double width = 290, bool idOnly = false}) {
     const label = TextStyle(fontSize: 12, color: MyTheme.navyLight);
     Widget iconBtn(IconData icon, String tip, VoidCallback onTap) => Tooltip(
           message: translate(tip),
@@ -211,8 +217,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                   showToast(translate('Copied'));
                 }),
               ]),
-              Text(translate('One-time Password'), style: label),
-              Row(children: [
+              if (!idOnly) Text(translate('One-time Password'), style: label),
+              if (!idOnly) Row(children: [
                 Flexible(
                   child: ValueListenableBuilder<TextEditingValue>(
                     valueListenable: model.serverPasswd,
@@ -272,9 +278,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       if (!isOutgoingOnly && !isIncomingOnly) buildPasswordBoard(context),
       if (isIncomingOnly)
         SizedBox(
-          height: 150,
-          child: buildLikeDeviceCard(context, width: double.infinity),
+          height: isLikeCorporate ? 92 : 150,
+          child: buildLikeDeviceCard(context,
+              width: double.infinity, idOnly: isLikeCorporate),
         ).marginSymmetric(horizontal: 14),
+      if (isIncomingOnly && isLikeCorporate) const SizedBox(height: 14),
       FutureBuilder<Widget>(
         future: Future.value(
             Obx(() => buildHelpCards(stateGlobal.updateUrl.value))),
@@ -755,7 +763,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         );
       }
     }
-    if (bind.isIncomingOnly()) {
+    if (bind.isIncomingOnly() && !isLikeCorporate) {
       final quitButtonText =
           bind.mainGetBuildinOption(key: kOptionQuitButtonText).trim();
       return Align(

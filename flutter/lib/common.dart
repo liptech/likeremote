@@ -4235,6 +4235,11 @@ List<String> getPrinterNames() {
 
 /// Like Remote: nome exibido ao usuário. O nome técnico (appName) continua sem
 /// espaços porque é usado em títulos de janela, impressora virtual e caminhos.
+/// Like Remote: modo corporativo (custom.txt com "likeremote-mode": "corporate").
+/// Janela compacta só com logo e ID, sem botão de sair.
+bool get isLikeCorporate =>
+    bind.mainGetHardOption(key: 'likeremote-mode') == 'corporate';
+
 String get appDisplayName {
   final name = appName;
   return name == 'LikeRemote' ? 'Like Remote' : name;

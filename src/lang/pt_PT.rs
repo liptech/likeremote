@@ -839,5 +839,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("likeremote_credit_license", "Baseado no RustDesk, Copyright © Purslane Tech Pte. Ltd.,\ndistribuído sob a licença GNU AGPL-3.0, sem qualquer garantia."),
         ("likeremote_qs_title", "Suporte remoto"),
         ("likeremote_qs_tip", "Indique este ID e a palavra-passe ao técnico que o está a atender."),
+        ("likeremote_corp_title", "Suporte empresarial"),
     ].iter().cloned().collect();
 }

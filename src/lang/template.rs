@@ -838,5 +838,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("likeremote_credit_license", ""),
         ("likeremote_qs_title", ""),
         ("likeremote_qs_tip", ""),
+        ("likeremote_corp_title", ""),
     ].iter().cloned().collect();
 }
