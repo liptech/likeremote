@@ -313,7 +313,8 @@ class _ConnectionPageState extends State<ConnectionPage>
       children: [
         if (widget.header != null) widget.header!,
         SizedBox(
-          height: 150,
+          //Like Remote: o cartão do computador ganhou título e bolinha
+          height: 176,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

@@ -66,13 +66,17 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     if (!isIncomingOnly) {
       // Like Remote: barra lateral + cartões
       return _buildBlock(
-          child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const LikeRail(),
-          Expanded(child: buildLikeMain(context)),
-        ],
-      ));
+          child: LayoutBuilder(builder: (context, limites) {
+        // janela larga: barra lateral com os nomes; estreita: só os ícones
+        final comNomes = limites.maxWidth >= 880;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LikeRail(comNomes: comNomes),
+            Expanded(child: buildLikeMain(context)),
+          ],
+        );
+      }));
     }
     return _buildBlock(
         child: Row(
@@ -86,22 +90,23 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   /// Área principal do layout Like Remote.
   Widget buildLikeMain(BuildContext context) {
     final isOutgoingOnly = bind.isOutgoingOnly();
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(appDisplayName,
-                style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: dark ? Colors.white : MyTheme.navy)),
-            const SizedBox(width: 12),
-            if (!isOutgoingOnly) Expanded(child: OnlineStatusWidget()),
-          ],
-        ).marginOnly(top: 14, bottom: 4),
+        const LikeHeroCard().marginOnly(top: 14, bottom: 2),
+        // a situação normal já aparece no rodapé da barra lateral; aqui em cima
+        // só quando há algo a resolver, porque esta linha traz o "Iniciar serviço"
+        if (!isOutgoingOnly)
+          Obx(() {
+            final tudoCerto = stateGlobal.svcStatus.value == SvcStatus.ready &&
+                !Get.find<RxBool>(tag: 'stop-service').value;
+            return tudoCerto
+                ? const SizedBox(height: 6)
+                : ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: OnlineStatusWidget(),
+                  );
+          }),
         if (!isOutgoingOnly) buildPresetPasswordWarning(),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
@@ -196,7 +201,20 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(translate('Your Desktop'), style: label),
+              Row(children: [
+                const Icon(Icons.desktop_windows_outlined,
+                    size: 15, color: MyTheme.cyan),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(translate('likeremote_my_computer'),
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600)),
+                ),
+                const _LikePontoOnline(),
+              ]),
+              Text(translate('likeremote_access_id'), style: label),
               Row(children: [
                 Flexible(
                   child: ValueListenableBuilder<TextEditingValue>(
@@ -815,15 +833,14 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           margin: EdgeInsets.fromLTRB(
               0, marginTop, 0, bind.isIncomingOnly() ? marginTop : 0),
           child: Container(
+              //Like Remote: era um gradiente rosa; agora as cores da marca
               decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  Color.fromARGB(255, 226, 66, 188),
-                  Color.fromARGB(255, 244, 114, 124),
-                ],
-              )),
+                  borderRadius: const BorderRadius.all(Radius.circular(14)),
+                  gradient: const LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [MyTheme.navy, MyTheme.accent],
+                  )),
               padding: EdgeInsets.all(20),
               child: Column(
                   mainAxisAlignment: MainAxisAlignment.start,
@@ -1337,7 +1354,9 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
 
 /// Like Remote: barra lateral azul-marinho da janela principal.
 class LikeRail extends StatelessWidget {
-  const LikeRail({Key? key}) : super(key: key);
+  /// comNomes: janela larga mostra o nome de cada item; estreita, só o ícone.
+  final bool comNomes;
+  const LikeRail({Key? key, this.comNomes = true}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -1347,15 +1366,20 @@ class LikeRail extends StatelessWidget {
         final visible = model.visibleEnabledOrderedIndexs;
         Widget item(IconData icon, String tip, bool selected, VoidCallback onTap) =>
             _LikeRailButton(
-                icon: icon, tip: tip, selected: selected, onTap: onTap);
+                icon: icon,
+                tip: tip,
+                selected: selected,
+                comNome: comNomes,
+                onTap: onTap);
         return Container(
-          width: 64,
+          width: comNomes ? 210 : 64,
           color: MyTheme.navy,
           padding: const EdgeInsets.symmetric(vertical: 14),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SvgPicture.asset('assets/icon_dark.svg', width: 34, height: 34),
-              const SizedBox(height: 22),
+              _LikeRailMarca(comNome: comNomes),
+              const SizedBox(height: 18),
               for (final i in visible)
                 item(PeerTabModel.icons[i], PeerTabModel.tabNames[i],
                     model.currentTab == i, () {
@@ -1376,7 +1400,10 @@ class LikeRail extends StatelessWidget {
               if (!bind.isDisableSettings())
                 item(Icons.settings_outlined, 'Settings', false,
                     () => DesktopTabPage.onAddSetting()),
-              if (!bind.isDisableAccount()) const _LikeAccountButton(),
+              if (!bind.isDisableAccount())
+                _LikeAccountButton(comNome: comNomes),
+              const SizedBox(height: 10),
+              _LikeRailRodape(comNome: comNomes),
             ],
           ),
         );
@@ -1385,16 +1412,195 @@ class LikeRail extends StatelessWidget {
   }
 }
 
+/// Logo e nome do produto no alto da barra lateral.
+class _LikeRailMarca extends StatelessWidget {
+  final bool comNome;
+  const _LikeRailMarca({required this.comNome});
+
+  @override
+  Widget build(BuildContext context) {
+    final logo = SvgPicture.asset('assets/icon_dark.svg', width: 34, height: 34);
+    if (!comNome) {
+      return logo;
+    }
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        logo,
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(appDisplayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.3)),
+        ),
+      ],
+    );
+  }
+}
+
+/// Rodapé da barra lateral: bolinha do serviço e versão.
+class _LikeRailRodape extends StatefulWidget {
+  final bool comNome;
+  const _LikeRailRodape({required this.comNome});
+
+  @override
+  State<_LikeRailRodape> createState() => _LikeRailRodapeState();
+}
+
+class _LikeRailRodapeState extends State<_LikeRailRodape> {
+  String _versao = '';
+
+  @override
+  void initState() {
+    super.initState();
+    bind.mainGetVersion().then((v) {
+      if (mounted) setState(() => _versao = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.comNome) {
+      return const _LikePontoOnline().marginOnly(top: 4);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          const _LikePontoOnline(),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Obx(() => Text(
+                  translate(_likeTextoSituacao()),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                )),
+          ),
+        ]),
+        if (_versao.isNotEmpty)
+          Text('v$_versao',
+                  style:
+                      const TextStyle(color: MyTheme.navyLight, fontSize: 11))
+              .marginOnly(top: 2),
+      ],
+    ).marginSymmetric(horizontal: 14);
+  }
+}
+
+/// Palavra que descreve o estado do serviço, do jeito que a bolinha mostra.
+String _likeTextoSituacao() {
+  if (Get.find<RxBool>(tag: 'stop-service').value) {
+    return 'likeremote_status_stopped';
+  }
+  switch (stateGlobal.svcStatus.value) {
+    case SvcStatus.ready:
+      return 'likeremote_status_ready';
+    case SvcStatus.connecting:
+      return 'likeremote_status_connecting';
+    default:
+      return 'likeremote_status_off';
+  }
+}
+
+/// Bolinha verde/amarela/vermelha do serviço.
+class _LikePontoOnline extends StatelessWidget {
+  const _LikePontoOnline();
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final parado = Get.find<RxBool>(tag: 'stop-service').value;
+      final st = stateGlobal.svcStatus.value;
+      final cor = parado || st == SvcStatus.connecting
+          ? kColorWarn
+          : (st == SvcStatus.ready
+              ? const Color.fromARGB(255, 50, 190, 166)
+              : const Color.fromARGB(255, 224, 79, 95));
+      return Container(
+        width: 8,
+        height: 8,
+        decoration: BoxDecoration(color: cor, shape: BoxShape.circle),
+      );
+    });
+  }
+}
+
+/// Cartão de boas-vindas no alto da área principal.
+class LikeHeroCard extends StatelessWidget {
+  const LikeHeroCard({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(maxWidth: 860),
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.all(Radius.circular(16)),
+        gradient: const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [MyTheme.navy, Color(0xFF1B6FA8)],
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.all(Radius.circular(16)),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -18,
+              top: -14,
+              child: Opacity(
+                opacity: 0.16,
+                child: SvgPicture.asset('assets/icon_dark.svg',
+                    width: 120, height: 120),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(translate('likeremote_hero_title'),
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 21,
+                          fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 6),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: Text(translate('likeremote_hero_sub'),
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 13, height: 1.35)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _LikeRailButton extends StatelessWidget {
   final IconData icon;
   final String tip;
   final bool selected;
+  final bool comNome;
   final VoidCallback onTap;
   const _LikeRailButton(
       {required this.icon,
       required this.tip,
       required this.selected,
-      required this.onTap});
+      required this.onTap,
+      this.comNome = false});
 
   @override
   Widget build(BuildContext context) {
@@ -1409,20 +1615,42 @@ class _LikeRailButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         child: Obx(() {
           final h = hover.value; // lido sempre: o Obx exige um observável
-          return Container(
+          final cor = selected || h ? Colors.white : MyTheme.navyLight;
+          final fundo = BoxDecoration(
+            color: selected
+                ? MyTheme.cyan.withOpacity(0.25)
+                : (h ? Colors.white10 : Colors.transparent),
+            borderRadius: BorderRadius.circular(10),
+          );
+          if (!comNome) {
+            return Container(
               width: 42,
               height: 42,
               margin: const EdgeInsets.symmetric(vertical: 4),
-              decoration: BoxDecoration(
-                color: selected
-                    ? MyTheme.cyan.withOpacity(0.25)
-                    : (h ? Colors.white10 : Colors.transparent),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon,
-                  size: 21,
-                  color: selected || h ? Colors.white : MyTheme.navyLight),
+              decoration: fundo,
+              child: Icon(icon, size: 21, color: cor),
             );
+          }
+          return Container(
+            height: 42,
+            margin: const EdgeInsets.fromLTRB(11, 3, 11, 3),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: fundo,
+            child: Row(children: [
+              Icon(icon, size: 20, color: cor),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(translate(tip),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: cor,
+                        fontSize: 13,
+                        fontWeight:
+                            selected ? FontWeight.w600 : FontWeight.w400)),
+              ),
+            ]),
+          );
         }),
       ),
     );
@@ -1430,7 +1658,8 @@ class _LikeRailButton extends StatelessWidget {
 }
 
 class _LikeAccountButton extends StatelessWidget {
-  const _LikeAccountButton();
+  final bool comNome;
+  const _LikeAccountButton({this.comNome = false});
 
   @override
   Widget build(BuildContext context) {
@@ -1444,23 +1673,41 @@ class _LikeAccountButton extends StatelessWidget {
           onTap: () => logged
               ? DesktopTabPage.onAddSetting(initialPage: SettingsTabKey.account)
               : loginDialog(),
-          child: Container(
-            width: 32,
-            height: 32,
-            margin: const EdgeInsets.only(top: 8),
-            decoration: BoxDecoration(
-              color: logged ? MyTheme.cyan : Colors.white10,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: logged
-                ? Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600))
-                : const Icon(Icons.person_outline,
-                    size: 18, color: MyTheme.navyLight),
+          child: Row(
+            mainAxisAlignment:
+                comNome ? MainAxisAlignment.start : MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                margin: EdgeInsets.only(top: 8, left: comNome ? 16 : 0),
+                decoration: BoxDecoration(
+                  color: logged ? MyTheme.cyan : Colors.white10,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: logged
+                    ? Text(
+                        name.isEmpty
+                            ? '?'
+                            : name.characters.first.toUpperCase(),
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600))
+                    : const Icon(Icons.person_outline,
+                        size: 18, color: MyTheme.navyLight),
+              ),
+              if (comNome)
+                Expanded(
+                  child: Text(logged ? name : translate('Login'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              color: Colors.white70, fontSize: 13))
+                      .marginOnly(left: 10, top: 8),
+                ),
+            ],
           ),
         ),
       );

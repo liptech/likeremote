@@ -151,7 +151,8 @@ static void my_application_activate(GApplication* application) {
 
   // auto bdw = bitsdojo_window_from(window); // <--- add this line
   // bdw->setCustomFrame(true);               // <-- add this line
-  int width = 800, height = 600;
+  // Like Remote: janela inicial maior, para a barra lateral caber com os nomes
+  int width = 1040, height = 680;
   if (gIsConnectionManager) {
     width = 300;
     height = 490;
