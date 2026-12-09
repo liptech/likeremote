@@ -303,6 +303,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("likeremote_status_connecting", "Connecting"),
         ("likeremote_status_off", "Offline"),
         ("likeremote_status_stopped", "Service off"),
+        ("likeremote_home", "Home"),
         ("likeremote_hero_title", "Connect securely"),
         ("likeremote_hero_sub", "Access and support computers anywhere, simply and quickly."),
         ("likeremote_my_computer", "My computer"),

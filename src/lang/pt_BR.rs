@@ -841,6 +841,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("likeremote_status_connecting", "Conectando"),
         ("likeremote_status_off", "Sem conexão"),
         ("likeremote_status_stopped", "Serviço parado"),
+        ("likeremote_home", "Início"),
         ("likeremote_hero_title", "Conecte-se com segurança"),
         ("likeremote_hero_sub", "Acesse e dê suporte a computadores em qualquer lugar, de forma simples e rápida."),
         ("likeremote_my_computer", "Meu computador"),

@@ -87,8 +87,71 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     ));
   }
 
-  /// Área principal do layout Like Remote.
+  /// Área principal: a barra lateral escolhe qual página aparece aqui.
   Widget buildLikeMain(BuildContext context) {
+    return Obx(() {
+      switch (likePaginaAtual.value) {
+        case 'computador':
+          return buildLikePaginaComputador(context);
+        case 'lista':
+          return buildLikePaginaLista(context);
+        default:
+          return buildLikePaginaInicio(context);
+      }
+    });
+  }
+
+  /// Página de uma lista (recentes, favoritos, descobertos, catálogo...):
+  /// só a lista, ocupando a janela inteira.
+  Widget buildLikePaginaLista(BuildContext context) {
+    return Container(
+      color: Theme.of(context).colorScheme.background,
+      // sem título aqui: a própria lista já mostra o nome dela, ao lado da
+      // busca e do botão de grade
+      child: PeerTabPage().paddingOnly(left: 20, right: 12, top: 16),
+    );
+  }
+
+  /// Página do computador: o cartão grande com ID e senha, para quem vai ditar
+  /// esses dados a quem presta o suporte.
+  Widget buildLikePaginaComputador(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      color: Theme.of(context).colorScheme.background,
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(translate('likeremote_my_computer'),
+                    style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: dark ? Colors.white : MyTheme.navy))
+                .marginOnly(top: 16, bottom: 4),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Text(translate('likeremote_qs_tip'),
+                  style: TextStyle(
+                      fontSize: 13,
+                      height: 1.35,
+                      color: dark ? Colors.white70 : MyTheme.darkGray)),
+            ).marginOnly(bottom: 14),
+            SizedBox(
+                height: 190, child: buildLikeDeviceCard(context, width: 420)),
+            if (!bind.isOutgoingOnly())
+              buildPresetPasswordWarning().marginOnly(top: 10),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
+            ),
+          ],
+        ).paddingOnly(left: 20, right: 12, bottom: 16),
+      ),
+    );
+  }
+
+  /// Página inicial: boas-vindas, o computador e o campo para conectar.
+  Widget buildLikePaginaInicio(BuildContext context) {
     final isOutgoingOnly = bind.isOutgoingOnly();
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1353,6 +1416,10 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
 
 
 /// Like Remote: barra lateral azul-marinho da janela principal.
+/// Página escolhida na barra lateral: 'inicio', 'computador' ou 'lista'
+/// (nesta última, qual lista é assunto do PeerTabModel).
+final likePaginaAtual = 'inicio'.obs;
+
 class LikeRail extends StatelessWidget {
   /// comNomes: janela larga mostra o nome de cada item; estreita, só o ícone.
   final bool comNomes;
@@ -1371,6 +1438,11 @@ class LikeRail extends StatelessWidget {
                 selected: selected,
                 comNome: comNomes,
                 onTap: onTap);
+        // cada item da barra escolhe uma página; as listas também dizem qual
+        Widget itemPagina(IconData icon, String tip, String pagina) => Obx(
+              () => item(icon, tip, likePaginaAtual.value == pagina,
+                  () => likePaginaAtual.value = pagina),
+            );
         return Container(
           width: comNomes ? 210 : 64,
           color: MyTheme.navy,
@@ -1380,12 +1452,21 @@ class LikeRail extends StatelessWidget {
             children: [
               _LikeRailMarca(comNome: comNomes),
               const SizedBox(height: 18),
+              itemPagina(Icons.home_outlined, 'likeremote_home', 'inicio'),
+              if (!bind.isOutgoingOnly())
+                itemPagina(Icons.desktop_windows_outlined,
+                    'likeremote_my_computer', 'computador'),
+              const SizedBox(height: 6),
               for (final i in visible)
-                item(PeerTabModel.icons[i], PeerTabModel.tabNames[i],
-                    model.currentTab == i, () {
-                  final f = PeerTabPage.selectTab;
-                  f != null ? f(i) : model.setCurrentTab(i);
-                }),
+                Obx(() => item(
+                        PeerTabModel.icons[i],
+                        PeerTabModel.tabNames[i],
+                        likePaginaAtual.value == 'lista' &&
+                            model.currentTab == i, () {
+                      final f = PeerTabPage.selectTab;
+                      f != null ? f(i) : model.setCurrentTab(i);
+                      likePaginaAtual.value = 'lista';
+                    })),
               const Spacer(),
               item(
                   Theme.of(context).brightness == Brightness.dark
@@ -1400,6 +1481,10 @@ class LikeRail extends StatelessWidget {
               if (!bind.isDisableSettings())
                 item(Icons.settings_outlined, 'Settings', false,
                     () => DesktopTabPage.onAddSetting()),
+              if (!bind.isDisableSettings())
+                item(Icons.info_outline, 'About', false,
+                    () => DesktopTabPage.onAddSetting(
+                        initialPage: SettingsTabKey.about)),
               if (!bind.isDisableAccount())
                 _LikeAccountButton(comNome: comNomes),
               const SizedBox(height: 10),

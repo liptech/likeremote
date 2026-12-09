@@ -840,6 +840,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("likeremote_status_connecting", ""),
         ("likeremote_status_off", ""),
         ("likeremote_status_stopped", ""),
+        ("likeremote_home", ""),
         ("likeremote_hero_title", ""),
         ("likeremote_hero_sub", ""),
         ("likeremote_my_computer", ""),
