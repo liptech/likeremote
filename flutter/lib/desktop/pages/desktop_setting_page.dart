@@ -2683,6 +2683,15 @@ class _AboutState extends State<_About> {
                             '${license.isEmpty ? '' : '\n$license'}',
                             style: const TextStyle(color: Colors.white),
                           ),
+                          // Like Remote: a frase é da LIPTECH; a do projeto
+                          // de origem saiu daqui
+                          Text(
+                            translate('likeremote_slogan'),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                height: 2.2),
+                          ),
                         ],
                       ),
                     ),

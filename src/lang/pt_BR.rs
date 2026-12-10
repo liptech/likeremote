@@ -837,6 +837,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         // Like Remote: créditos ao RustDesk (não passam pela troca de nome)
         ("likeremote_credit_source", "Código-fonte (AGPL-3.0)"),
         ("likeremote_credit_license", "Baseado no RustDesk, Copyright © Purslane Tech Pte. Ltd.,\ndistribuído sob a licença GNU AGPL-3.0, sem qualquer garantia."),
+        ("likeremote_slogan", "Seu acesso. Seu controle. Sua liberdade."),
         ("likeremote_status_ready", "Online"),
         ("likeremote_status_connecting", "Conectando"),
         ("likeremote_status_off", "Sem conexão"),
