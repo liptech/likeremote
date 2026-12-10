@@ -91,11 +91,34 @@ class FileModel {
     evtLoop = FileDialogEventLoop();
   }
 
+  /// Like Remote: arquivos que a página "Transferência" deixou na fila.
+  List<dynamic> likeFilaInicial = [];
+
   Future<void> onReady() async {
     fileFetcher.beginRemoteSession();
     await evtLoop.onReady();
     if (!isWeb) await localController.onReady();
     await remoteController.onReady();
+    await likeEnviarFilaInicial();
+  }
+
+  /// Like Remote: manda de uma vez o que veio da página "Transferência", para
+  /// a pasta que a sessão abriu do outro lado.
+  Future<void> likeEnviarFilaInicial() async {
+    if (likeFilaInicial.isEmpty || isWeb) return;
+    final fila = likeFilaInicial;
+    likeFilaInicial = [];
+    final itens = SelectedItems(isLocal: true);
+    for (final item in fila) {
+      final pasta = item['dir'] == true;
+      itens.add(Entry()
+        ..path = item['path'].toString()
+        ..name = item['name'].toString()
+        ..entryType = pasta ? 1 : 4
+        ..size = pasta ? 0 : (item['size'] as num).toInt());
+    }
+    if (itens.items.isEmpty) return;
+    await localController.sendFiles(itens, remoteController.directoryData());
   }
 
   Future<void> close() async {

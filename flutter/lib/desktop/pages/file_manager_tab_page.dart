@@ -59,6 +59,8 @@ class _FileManagerTabPageState extends State<FileManagerTabPage> {
           tabController: tabController,
           forceRelay: params['forceRelay'],
           connToken: params['connToken'],
+          // Like Remote: fila vinda da página "Transferência"
+          likeFiles: params['likeFiles'],
         )));
   }
 
@@ -97,6 +99,7 @@ class _FileManagerTabPageState extends State<FileManagerTabPage> {
               tabController: tabController,
               forceRelay: args['forceRelay'],
               connToken: args['connToken'],
+              likeFiles: args['likeFiles'],
             )));
       } else if (call.method == "onDestroy") {
         tabController.clear();

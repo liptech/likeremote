@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/consts.dart';
+import 'package:flutter_hbb/desktop/pages/like_transfer_page.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/main.dart';
 import 'package:flutter_hbb/models/input_model.dart';
@@ -252,6 +253,12 @@ class RustDeskMultiWindowManager {
     }
     if (loginMethod.isNotEmpty) {
       params['loginMethod'] = loginMethod;
+    }
+    // Like Remote: arquivos que a página "Transferência" deixou na fila. A
+    // janela nova tem motor Flutter próprio, então eles vão por aqui.
+    if (type == WindowType.FileTransfer && likeFilaDeEnvio.isNotEmpty) {
+      params['likeFiles'] = List<Map<String, dynamic>>.from(likeFilaDeEnvio);
+      likeFilaDeEnvio.clear();
     }
     final msg = jsonEncode(params);
 

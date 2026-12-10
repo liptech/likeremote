@@ -60,7 +60,8 @@ class FileManagerPage extends StatefulWidget {
       required this.isSharedPassword,
       this.tabController,
       this.connToken,
-      this.forceRelay})
+      this.forceRelay,
+      this.likeFiles})
       : super(key: key);
   final String id;
   final String? password;
@@ -69,6 +70,10 @@ class FileManagerPage extends StatefulWidget {
   final bool? forceRelay;
   final String? connToken;
   final DesktopTabController? tabController;
+
+  /// Like Remote: arquivos que vieram da página "Transferência" e devem ser
+  /// enviados assim que a conexão ficar pronta.
+  final List<dynamic>? likeFiles;
   final SimpleWrapper<State<FileManagerPage>?> _lastState = SimpleWrapper(null);
 
   FFI get ffi => (_lastState.value! as _FileManagerPageState)._ffi;
@@ -109,6 +114,7 @@ class _FileManagerPageState extends State<FileManagerPage>
       _ffi.dialogManager
           .showLoading(translate('Connecting...'), onCancel: closeConnection);
     });
+    model.likeFilaInicial = widget.likeFiles ?? [];
     Get.put<FFI>(_ffi, tag: 'ft_${widget.id}');
     WakelockManager.enable(_uniqueKey);
     if (isWeb) {

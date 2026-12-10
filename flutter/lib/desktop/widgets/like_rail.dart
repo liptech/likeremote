@@ -56,10 +56,20 @@ class LikeRail extends StatelessWidget {
             children: [
               LikeRailMarca(comNome: comNomes),
               const SizedBox(height: 18),
+              // o miolo rola: numa janela baixa, sem isto o rodapé com o
+              // estado e a versão sai para fora da tela
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
               itemPagina(Icons.home_outlined, 'likeremote_home', 'inicio'),
               if (!bind.isOutgoingOnly())
                 itemPagina(Icons.desktop_windows_outlined,
                     'likeremote_my_computer', 'computador'),
+              if (!bind.isIncomingOnly())
+                itemPagina(Icons.upload_file_outlined, 'likeremote_transfer',
+                    'transferencia'),
               const SizedBox(height: 6),
               for (final i in visible)
                 Obx(() => item(
@@ -71,7 +81,10 @@ class LikeRail extends StatelessWidget {
                       f != null ? f(i) : model.setCurrentTab(i);
                       likePaginaAtual.value = 'lista';
                     })),
-              const Spacer(),
+                    ],
+                  ),
+                ),
+              ),
               item(
                   Theme.of(context).brightness == Brightness.dark
                       ? Icons.light_mode_outlined

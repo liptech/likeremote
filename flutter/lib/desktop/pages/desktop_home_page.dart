@@ -11,6 +11,7 @@ import 'package:flutter_hbb/common/widgets/custom_password.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
+import 'package:flutter_hbb/desktop/pages/like_transfer_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:flutter_hbb/desktop/widgets/like_rail.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
@@ -92,12 +93,22 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       switch (likePaginaAtual.value) {
         case 'computador':
           return buildLikePaginaComputador(context);
+        case 'transferencia':
+          return buildLikePaginaTransferencia(context);
         case 'lista':
           return buildLikePaginaLista(context);
         default:
           return buildLikePaginaInicio(context);
       }
     });
+  }
+
+  /// Página da transferência: largue os arquivos, escolha o computador.
+  Widget buildLikePaginaTransferencia(BuildContext context) {
+    return Container(
+      color: Theme.of(context).colorScheme.background,
+      child: const LikeTransferPage().paddingOnly(left: 24, right: 20, top: 18),
+    );
   }
 
   /// Página de uma lista (recentes, favoritos, descobertos, catálogo...):
