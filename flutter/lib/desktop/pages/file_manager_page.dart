@@ -411,16 +411,22 @@ class _FileManagerPageState extends State<FileManagerPage>
       // ignore local
       return;
     }
-    final items = SelectedItems(isLocal: false);
+    // Like Remote: estava invertido. Os arquivos largados são daqui, então
+    // quem envia é o lado local, e o destino é a pasta aberta do outro lado.
+    // Como estava, o programa pedia ao computador remoto um caminho que só
+    // existe nesta máquina, e o envio terminava em "Error, 0/0 files".
+    final items = SelectedItems(isLocal: true);
     for (var file in details.files) {
       final f = File(file.path);
+      final isDir = FileSystemEntity.isDirectorySync(f.path);
       items.add(Entry()
         ..path = file.path
         ..name = file.name
-        ..size = FileSystemEntity.isDirectorySync(f.path) ? 0 : f.lengthSync());
+        ..entryType = isDir ? 1 : 4
+        ..size = isDir ? 0 : f.lengthSync());
     }
-    final otherSideData = model.localController.directoryData();
-    model.remoteController.sendFiles(items, otherSideData);
+    final otherSideData = model.remoteController.directoryData();
+    model.localController.sendFiles(items, otherSideData);
   }
 }
 
