@@ -13,6 +13,7 @@ import 'package:flutter_hbb/desktop/pages/desktop_home_page.dart';
 import 'package:flutter_hbb/common/widgets/keyboard_shortcuts/page_body.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_keyboard_shortcuts_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
+import 'package:flutter_hbb/desktop/widgets/like_rail.dart';
 import 'package:flutter_hbb/desktop/widgets/remote_toolbar.dart';
 import 'package:flutter_hbb/mobile/widgets/dialog.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
@@ -28,7 +29,7 @@ import 'package:url_launcher/url_launcher_string.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/login.dart';
 
-const double _kTabWidth = 200;
+const double _kTabWidth = 210;
 const double _kTabHeight = 42;
 const double _kCardFixedWidth = 540;
 const double _kCardLeftMargin = 15;
@@ -280,16 +281,23 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: _buildBlock(
         children: <Widget>[
-          SizedBox(
+          // Like Remote: a mesma barra azul-marinho da tela inicial, para a
+          // janela não trocar de cara quando se abre as configurações.
+          Container(
             width: _kTabWidth,
+            color: MyTheme.navy,
+            padding: const EdgeInsets.symmetric(vertical: 14),
             child: Column(
               children: [
+                const LikeRailMarca(comNome: true),
+                const SizedBox(height: 14),
                 _header(context),
                 Flexible(child: _listView(tabs: _settingTabs())),
+                const SizedBox(height: 10),
+                const LikeRailRodape(comNome: true),
               ],
             ),
           ),
-          const VerticalDivider(width: 1),
           Expanded(
             child: Container(
               color: Theme.of(context).colorScheme.background,
@@ -306,15 +314,16 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   }
 
   Widget _header(BuildContext context) {
+    // Like Remote: só uma legenda discreta, porque a marca já está acima e a
+    // aba lá em cima também diz "Configurações".
     final settingsText = Text(
-      translate('Settings'),
+      translate('Settings').toUpperCase(),
       textAlign: TextAlign.left,
-      style: TextStyle(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.white
-            : MyTheme.navy,
-        fontSize: _kTitleFontSize + 2,
+      style: const TextStyle(
+        color: MyTheme.navyLight,
+        fontSize: 11,
         fontWeight: FontWeight.w600,
+        letterSpacing: 1.2,
       ),
     );
     return Row(
@@ -326,21 +335,9 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
                 Navigator.pop(context);
               }
             },
-            icon: Icon(Icons.arrow_back),
-          ).marginOnly(left: 5),
-        if (isWeb)
-          SizedBox(
-            height: 62,
-            child: Align(
-              alignment: Alignment.center,
-              child: settingsText,
-            ),
-          ).marginOnly(left: 20),
-        if (!isWeb)
-          SizedBox(
-            height: 62,
-            child: settingsText,
-          ).marginOnly(left: 20, top: 10),
+            icon: const Icon(Icons.arrow_back, color: Colors.white, size: 18),
+          ).marginOnly(left: 6),
+        settingsText.marginOnly(left: isWeb ? 0 : 23, bottom: 8),
         const Spacer(),
       ],
     );
@@ -356,43 +353,23 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
 
   Widget _listItem({required _TabInfo tab}) {
     return Obx(() {
-      bool selected = tab.key == selectedTab.value;
-      return SizedBox(
-        width: _kTabWidth,
-        height: _kTabHeight,
-        child: InkWell(
-          onTap: () {
-            if (selectedTab.value != tab.key) {
-              int index = DesktopSettingPage.tabKeys.indexOf(tab.key);
-              if (index == -1) {
-                return;
-              }
-              controller.jumpToPage(index);
+      final selected = tab.key == selectedTab.value;
+      // Like Remote: o mesmo botão da barra da tela inicial.
+      return LikeRailButton(
+        icon: selected ? tab.selected : tab.unselected,
+        tip: tab.label,
+        selected: selected,
+        comNome: true,
+        onTap: () {
+          if (selectedTab.value != tab.key) {
+            int index = DesktopSettingPage.tabKeys.indexOf(tab.key);
+            if (index == -1) {
+              return;
             }
-            selectedTab.value = tab.key;
-          },
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-            decoration: BoxDecoration(
-              color: selected ? _accentColor.withOpacity(0.14) : null,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(children: [
-            Icon(
-              selected ? tab.selected : tab.unselected,
-              color: selected ? _accentColor : null,
-              size: 20,
-            ).marginOnly(left: 12, right: 10),
-            Text(
-              translate(tab.label),
-              style: TextStyle(
-                  color: selected ? _accentColor : null,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                  fontSize: _kContentFontSize),
-            ),
-          ]),
-          ),
-        ),
+            controller.jumpToPage(index);
+          }
+          selectedTab.value = tab.key;
+        },
       );
     });
   }
@@ -511,6 +488,13 @@ class _GeneralState extends State<_General> {
       }
 
       return _Card(title: 'Service', children: [
+        // Like Remote: um botão "Parar" sozinho não diz se está ligado
+        Row(children: [
+          const LikePontoOnline(),
+          const SizedBox(width: 8),
+          Obx(() => Text(translate(likeTextoSituacao()),
+              style: const TextStyle(fontSize: _kContentFontSize))),
+        ]).marginOnly(left: _kContentHMargin, bottom: 10),
         _Button(serviceStop.value ? 'Start' : 'Stop', () {
           () async {
             serviceBtnEnabled.value = false;
@@ -2694,15 +2678,11 @@ class _AboutState extends State<_About> {
                         children: [
                           Text(
                             'Copyright © ${DateTime.now().toString().substring(0, 4)} LIPTECH.\n'
-                            '${translate('likeremote_credit_license')}\n$license',
+                            '${translate('likeremote_credit_license')}'
+                            // sem a licença não fica a linha em branco no fim
+                            '${license.isEmpty ? '' : '\n$license'}',
                             style: const TextStyle(color: Colors.white),
                           ),
-                          Text(
-                            translate('Slogan_tip'),
-                            style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white),
-                          )
                         ],
                       ),
                     ),
@@ -2727,6 +2707,9 @@ Widget _Card(
     required List<Widget> children,
     List<Widget>? title_suffix}) {
   return Row(
+    // Like Remote: centralizado, se não a coluna fica encostada na esquerda e
+    // sobra meia janela vazia do lado direito
+    mainAxisAlignment: MainAxisAlignment.center,
     children: [
       Flexible(
         child: SizedBox(
@@ -2761,7 +2744,7 @@ Widget _Card(
                     .map((e) => e.marginOnly(top: 4, right: _kContentHMargin)),
               ],
             ).marginOnly(bottom: 10),
-          ).marginOnly(left: _kCardLeftMargin, top: 15);
+          ).marginSymmetric(horizontal: _kCardLeftMargin).marginOnly(top: 15);
           }),
         ),
       ),
