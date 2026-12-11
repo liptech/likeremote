@@ -114,7 +114,7 @@ class FileModel {
       itens.add(Entry()
         ..path = item['path'].toString()
         ..name = item['name'].toString()
-        ..entryType = pasta ? 1 : 4
+        ..entryType = pasta ? 0 : 4 // FileType.Dir, FileType.File
         ..size = pasta ? 0 : (item['size'] as num).toInt());
     }
     if (itens.items.isEmpty) return;

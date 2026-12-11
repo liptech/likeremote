@@ -422,7 +422,7 @@ class _FileManagerPageState extends State<FileManagerPage>
       items.add(Entry()
         ..path = file.path
         ..name = file.name
-        ..entryType = isDir ? 1 : 4
+        ..entryType = isDir ? 0 : 4 // FileType.Dir, FileType.File
         ..size = isDir ? 0 : f.lengthSync());
     }
     final otherSideData = model.remoteController.directoryData();
